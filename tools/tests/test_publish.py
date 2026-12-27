@@ -48,10 +48,9 @@ class PublishTests(unittest.TestCase):
     def test_changed_artifact_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);a=root/'app.ipa';a.write_bytes(b'changed')
-            result=dict(schema_version=1,status='packaged',source_commit='a'*40,build_number='1',targets=[dict(id='ios',platform='ios',artifact=str(a),sha256='0'*64,size_bytes=7,build_number='1')])
-            with self.assertRaises(ValueError):publish.prepare(result,'https://beta.example',root/'site',[])
+            result=dict(schema_version=1,status='packaged',source_commit='a'*40,build_number='1',targets=[dict(id='ios',platform='ios',bundle_identifier='com.example.app',version='1.0',minimum_os_version='17.0',artifact=str(a),sha256='0'*64,size_bytes=7,build_number='1')])
+            with self.assertRaisesRegex(ValueError,'Artifact differs'):publish.prepare(result,'https://beta.example',root/'site',[])
 
-if __name__=='__main__':unittest.main()
 
 class SparkleTests(unittest.TestCase):
     def metadata(self):
@@ -148,3 +147,7 @@ class UnlockedSiteTests(unittest.TestCase):
                 publish.prepare(result,'https://beta.example',root/'second',[])
             self.assertFalse((root/'first/package-lock.json').exists())
             self.assertFalse((root/'second/package-lock.json').exists())
+
+
+if __name__ == '__main__':
+    unittest.main()

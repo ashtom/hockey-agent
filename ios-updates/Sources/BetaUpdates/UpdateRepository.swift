@@ -119,7 +119,7 @@ public enum BetaUpdateHTTP {
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.urlCredentialStorage = nil
-        let delegate = RedirectGuard(origin: url)
+        let delegate = RedirectGuard()
         let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url)
@@ -137,9 +137,7 @@ public enum BetaUpdateHTTP {
     }
 }
 
-private final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    let origin: URL
-    init(origin: URL) { self.origin = origin }
+private final class RedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         // Metadata has one canonical path. A redirect is a failed check.

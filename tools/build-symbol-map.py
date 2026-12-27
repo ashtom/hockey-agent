@@ -5,8 +5,8 @@
 
 Writes one `<UUID>.json.gz` per binary and architecture found in the dSYMs. A map answers
 "what code is at this offset into the binary" without Apple's tools, which the install site
-(Linux) cannot run: function, file and line, and the chain of inlined calls, exactly as
-`atos -i` reports them.
+(Linux) cannot run: function, file and line, and the chain of inlined calls. Use `check-symbol-map.py`
+to compare against `atos -i`, including its documented inline-name exceptions.
 
 Format (version 1), gzip-compressed JSON:
     uuid, arch, binary   the binary the map belongs to
@@ -85,7 +85,7 @@ def functions(binary, arch):
 
 def inlined_calls(binary, arch):
     """Inlined calls as (start, end, depth, name, call file, call line)."""
-    result, depth, entry = [], None, None
+    result, entry = [], None
 
     def finish():
         if entry and entry.get("name") is not None:

@@ -1,6 +1,6 @@
 # Distribution and diagnostics coverage
 
-Use this checklist when adopting the kit. Each row describes a user-visible capability of the original distribution system and where the adopting agent wires it. The final column is the evidence to collect on the adopting app.
+Use these checks for the platforms your app ships.
 
 | Workflow | Implementation | Acceptance evidence |
 |---|---|---|
@@ -17,6 +17,6 @@ Use this checklist when adopting the kit. Each row describes a user-visible capa
 | Store reports privately and limit writes | [Diagnostics endpoint](site/api/diagnostics.js), [admin reader](site/api/reports.js) | Test published build and bundle matching, duplicate receipts, payload limits, per-client and shared quotas, retention, private access and authorized reads. |
 | Read app frames and source lines | [Map generator](tools/build-symbol-map.py), [symbolication](site/lib/symbolicate.js), [reports CLI](tools/reports.py) | Match UUIDs to the exact archive. Check an inlined app frame against atos, verify missing-map behavior and re-read after a late upload. Read a user-exported report locally without a service token. |
 
-## Boundaries for verification
+## Record the release checks
 
-A local fixture can exercise the packaging checks, real Sparkle signatures, updater bundle loading, restart guards, report handling and symbolication. The adopting app's acceptance record should identify the separately tested signed builds and device, the notarization and deployment result, the actual installed path and version after update, and the OS-delivered report and matching symbols. Keep that evidence with the private release receipt.
+Keep the signed build numbers, device or Mac used, notarization and deployment results, installed path after update, and OS-delivered report with matching symbols in the private release receipt. Identify checks exercised only with local fixtures.

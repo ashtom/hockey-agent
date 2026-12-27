@@ -2,16 +2,17 @@ process.env.APP_BUNDLE_IDS = 'com.example.app';
 process.env.APP_BINARY_NAMES = 'ExampleApp,ExampleAppWidgets';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHandler as statusHandler } from '../api/symbol-status.js';
 import { createHandler, MAXIMUM_BYTES, MAXIMUM_MAP_BYTES, SYMBOLS_PATH } from '../api/symbols.js';
 
 const PATH = 'symbols/build-42-0123456789ab.dSYMs.zip';
-function call(handler, { method = 'POST', authorization = 'Bearer secret', body } = {}) {
+function call(handler, { method = 'POST', authorization = 'Bearer secret', body, query } = {}) {
   const result = { headers: {} };
   const response = {
     setHeader(name, value) { result.headers[name] = value; },
     status(code) { result.status = code; return { json(value) { result.body = value; return result; } }; },
   };
-  return handler({ method, headers: { authorization }, body }, response).then(() => result);
+  return handler({ method, headers: { authorization }, body, query }, response).then(() => result);
 }
 const request = (pathname = PATH, type = 'blob.generate-client-token') =>
   ({ type, payload: { pathname, clientPayload: null, multipart: true } });
@@ -68,5 +69,31 @@ test('a symbol map is uploaded by its binary and may be written again', async ()
   for (const pathname of ['symbolmaps/x.json.gz', 'symbolmaps/70b89f27-1634-3580-a695-57cdb41d7743.json.gz',
     'symbolmaps/70B89F27-1634-3580-A695-57CDB41D7743.json', 'diagnostics/70B89F27-1634-3580-A695-57CDB41D7743.json.gz']) {
     assert.equal((await call(refuse, { body: request(pathname) })).status, 400, pathname);
+  }
+});
+
+test('symbol status validates one private path and distinguishes absence from storage failure', async () => {
+  const checked = [];
+  const handler = statusHandler({ head: async path => { checked.push(path); return { size: 123 }; } }, () => 'secret');
+  for (const authorization of [null, 42, ['Bearer secret'], 'Bearer wrong']) {
+    assert.equal((await call(handler, { method: 'GET', authorization, query: { pathname: PATH } })).status, 401);
+  }
+  for (const pathname of [undefined, [PATH], 'releases.json']) {
+    assert.equal((await call(handler, { method: 'GET', query: { pathname } })).status, 400);
+  }
+  assert.deepEqual(checked, []);
+  const found = await call(handler, { method: 'GET', query: { pathname: PATH } });
+  assert.equal(found.status, 200);
+  assert.deepEqual(found.body, { exists: true, size_bytes: 123 });
+  assert.equal(found.headers['Cache-Control'], 'no-store');
+  assert.deepEqual(checked, [PATH]);
+  for (const [name, status, body] of [
+    ['BlobNotFoundError', 200, { exists: false }],
+    ['Error', 503, { error: 'Storage unavailable' }],
+  ]) {
+    const failed = statusHandler({ head: async () => { const error = new Error('private storage details'); error.name = name; throw error; } }, () => 'secret');
+    const result = await call(failed, { method: 'GET', query: { pathname: PATH } });
+    assert.equal(result.status, status);
+    assert.deepEqual(result.body, body);
   }
 });

@@ -10,7 +10,7 @@ Link a **private** Blob store to the Vercel project so `BLOB_READ_WRITE_TOKEN` i
 - `APP_BUNDLE_IDS` is the comma-separated exact bundle IDs of the iOS and Mac apps. `APP_BUNDLE_ID` supports a single app. There is no production identity fallback. Configure the IDs derived from the signed packaging targets before publishing.
 - `APP_BINARY_NAMES` is the comma-separated exact native binary names that symbolication may inspect, including extensions. Configure this explicitly for real apps.
 
-Use the Node runtime declared by the site manifest and Python 3.11+. Run `npm install --ignore-scripts --package-lock=false` and `npm test` in `site`. Vercel CLI authentication, a production HTTPS domain and storage setup are operator prerequisites. No credentials are copied into generated deployments.
+Python 3.11+, Vercel CLI authentication, a production HTTPS domain and storage setup are operator prerequisites. See [runtime and dependency resolution](#runtime-and-dependency-resolution) for Node installation and tests. No credentials are copied into generated deployments.
 
 ## Bootstrap and adopting an app
 

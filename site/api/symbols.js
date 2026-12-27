@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { handleUpload } from '@vercel/blob/client';
 import { MAP_PATH } from '../lib/symbolicate.js';
 
-// A build's debug symbols: `symbols/build-<number>-<source commit>.dSYMs.zip`.
+// A target's debug symbols: `symbols/build-<number>-<source commit>-<target>.dSYMs.zip`.
+// Legacy paths without a target suffix remain valid for recovery.
 export const SYMBOLS_PATH = /^symbols\/build-[1-9][0-9]{0,3}-[0-9a-f]{12}(?:-[a-zA-Z0-9_-]{1,64})?\.dSYMs\.zip$/;
 export const MAXIMUM_BYTES = 1024 * 1024 * 1024;
 // A binary's symbol map, which names a report's frames on this site: `symbolmaps/<UUID>.json.gz`.

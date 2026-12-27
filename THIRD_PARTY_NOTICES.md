@@ -8,16 +8,12 @@ Hockey Agent’s own implementation and setup guide use the [MIT License](LICENS
 | Mac app, move to Applications | [LetsMove 2.2.0](https://github.com/pointum/LetsMove/tree/e00866b823fe503124d306332a2df8dcb3403ed6) | Public-domain dedication. See the [upstream declaration](third-party/mac/LetsMove-README.md) and [source header](third-party/mac/LetsMove-SOURCE-NOTICE.txt). |
 | Installer and diagnostics service on Vercel | [Vercel Blob SDK](https://github.com/vercel/storage), `@vercel/blob` 3.0.1 | Apache-2.0. The [site inventory](third-party/site/README.md) covers the SDK and its dependencies in the inspected installation, including Zod. Each entry gives the version, declared license and available notices. |
 
-The [iOS update client](ios-updates/Package.swift) and [MetricKit diagnostics client](native/Package.swift) use Apple system frameworks and declare no external Swift packages. For an iOS-only integration, carry the kit’s MIT notice with the client. A Mac or Catalyst integration using Sparkle also needs its complete license in the distribution. The license ships at the top level of Sparkle’s binary release, outside the embedded framework. [Mac notice sources and integration details](third-party/mac/README.md)
-
-If you redistribute the site code and its dependencies, keep the kit license and applicable [site notices](third-party/site/README.md) with the distribution.
+The [iOS update client](ios-updates/Package.swift) and [MetricKit diagnostics client](native/Package.swift) use Apple system frameworks and have no external Swift package dependencies. Include the kit’s MIT notice with either client. For a Mac app, Sparkle’s full license is in its release archive, outside the embedded framework. Copy it into the app’s resources before signing. [Mac notices](third-party/mac/README.md)
 
 ## Release tools
 
-The release operator invokes Vercel CLI via `npx`. The [CLI package inspected](https://www.npmjs.com/package/vercel/v/65.14.0) carries the [Apache-2.0 license](https://github.com/vercel/vercel/blob/main/LICENSE). The two CLI helper libraries installed by the site SDK have separate entries in the site inventory.
+Vercel CLI runs on the release machine via `npx`. The [inspected CLI release](https://www.npmjs.com/package/vercel/v/65.14.0) uses [Apache-2.0](https://github.com/vercel/vercel/blob/main/LICENSE). Git, Python, Node.js, npm, Swift and Apple’s signing and notarization tools also come from the release machine. [Dependency setup](tools/DEPENDENCIES.md)
 
-Git, Python, Node.js, npm, the Swift toolchain and Apple’s Xcode, signing and notarization tools run on the developer’s machine. The kit distributes scripts that call them. [Dependency setup](tools/DEPENDENCIES.md)
+## Updating the notices
 
-## Updating the inventory
-
-When upgrading a component, read the notices in the version you actually resolve. Refresh the [Mac source records](third-party/mac/provenance.json) or [npm package and notice records](third-party/site/inventory.json) alongside the affected notice files. Repeat the check for additional dependencies supplied by the adopting app.
+For a Mac dependency change, copy the new upstream notices and update the [source records](third-party/mac/provenance.json). For the site, [regenerate the inventory](third-party/site/README.md) from the installed packages and include their notices when redistributing the code.

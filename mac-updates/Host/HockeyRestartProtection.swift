@@ -1,7 +1,6 @@
 #if os(macOS) || targetEnvironment(macCatalyst)
 import SwiftUI
 
-
 /// The updater belongs to the process. Finish checking *every* window before dismissing
 /// anything, including a clean sheet covering an editor in another window.
 @MainActor final class HockeyRestartProtection: NSObject {
@@ -65,7 +64,6 @@ import SwiftUI
         return .ready
     }
 
-
     /// A clean dismissible sheet is handled by prepare; dirty or active work blocks entry.
     func initialBlocker() -> String? { preparing ? Decision.busy.message : state.message }
 
@@ -76,32 +74,19 @@ import SwiftUI
 extension View {
     /// Only the editor knows what constitutes an edit. Search terms, focus, and
     /// a non-dismissible sheet are not evidence of unsaved changes.
-    @ViewBuilder func hockeyUpdateRestartProtection(unsaved: Bool = false, busy: Bool = false) -> some View {
-        #if os(macOS) || targetEnvironment(macCatalyst)
+    func hockeyUpdateRestartProtection(unsaved: Bool = false, busy: Bool = false) -> some View {
         modifier(UpdateEditorProtection(unsaved: unsaved, busy: busy))
-        #else
-        self
-        #endif
     }
 
-    @ViewBuilder func hockeyUpdateRestartBarrier(_ barrier: @escaping @MainActor () async -> Bool) -> some View {
-        #if os(macOS) || targetEnvironment(macCatalyst)
+    func hockeyUpdateRestartBarrier(_ barrier: @escaping @MainActor () async -> Bool) -> some View {
         modifier(UpdateEditorProtection(barrier: barrier))
-        #else
-        self
-        #endif
     }
 
-    @ViewBuilder func hockeyUpdateRestartSheet() -> some View {
-        #if os(macOS) || targetEnvironment(macCatalyst)
+    func hockeyUpdateRestartSheet() -> some View {
         modifier(UpdateSheetRegistration())
-        #else
-        self
-        #endif
     }
 }
 
-#if os(macOS) || targetEnvironment(macCatalyst)
 private struct UpdateEditorProtection: ViewModifier {
     var unsaved = false
     var busy = false
@@ -130,6 +115,4 @@ private struct UpdateSheetRegistration: ViewModifier {
         }.onDisappear { HockeyRestartProtection.shared.dismissed(id: id) }
     }
 }
-#endif
-
 #endif

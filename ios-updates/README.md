@@ -10,6 +10,7 @@ import SwiftUI
 
 @MainActor struct UpdateRoot: View {
     @StateObject private var updates: BetaUpdateController
+    @State private var updateCheck: Task<Void, Never>?
 
     init(repository: BetaUpdateRepository, session: BetaUpdatePresentationSession,
          installedBuild: String) {
@@ -20,10 +21,12 @@ import SwiftUI
     var body: some View {
         NavigationView {
             Button("Check for Updates") {
-                Task { await updates.checkManually() }
+                updateCheck?.cancel()
+                updateCheck = Task { await updates.checkManually() }
             }
         }
         .modifier(BetaUpdatePrompt(controller: updates, appName: "Your App"))
+        .onDisappear { updateCheck?.cancel() }
     }
 }
 ```
@@ -32,7 +35,7 @@ Initialize the repository with `try BetaUpdateRepository(origin: installOrigin, 
 
 Automatic checks cache validated metadata for an hour and coalesce concurrent requests. While active, a window checks again hourly. The ephemeral HTTP client sends no account credential or cookie, requests only the canonical HTTPS `release.json`, refuses redirects, has a ten-second timeout and stops after 16 KiB. It validates bundle identity, numeric build, minimum OS and a same-origin `manifest-<16 hex>.plist` filename. A Mac-only release is never offered to iOS. Display version is optional.
 
-Each build is offered once per process across all windows. Cancel, installer return and a dismissed alert do not repeat it. A later build remains eligible. A waiting window rechecks the latest saved release after acquiring presentation, so a newer manual check supersedes an older buffered offer. Relaunching starts a new presentation session.
+Automatic checks offer each build once per process across all windows. Cancel, installer return and a dismissed alert do not repeat that automatic offer. Manual checks can offer the same build again. A later build remains eligible. A waiting window rechecks the latest saved release after acquiring presentation, so a newer manual check supersedes an older buffered offer. Relaunching starts a new presentation session.
 
 Manual checks always request fresh metadata and show current-version or failure feedback. A failed manual request retains any previously validated release but does not claim that the app is current. Update opens `itms-services` with the verified same-origin manifest and falls back to the HTTPS download page if iOS refuses the install URL. Registered-device Ad Hoc eligibility is enforced by Apple's signing profiles. Public metadata alone cannot verify successful device installation.
 

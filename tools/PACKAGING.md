@@ -25,11 +25,19 @@ python3 tools/package.py --config beta.json --build-number 12 --source-commit FU
 python3 tools/test_package.py
 ```
 
-Dry planning makes no Xcode calls and creates no output directory. Execution requires every configured project to belong to a clean checkout at the supplied source commit. It writes request.json first, then per-target archives, logs, exports and result.json. The final top-level result.json has schema_version 1, status packaged, build_number, source_commit and targets. Every target contains id, platform, bundle_identifier, version, build_number, source_commit, artifact, sha256 and size_bytes. Optional symbols and symbol_maps point to the dSYM ZIP and UUID-named gzip JSON maps. Native Mac and Catalyst targets also report notarized true after codesign verification, accepted notarization, stapling, ticket validation and Gatekeeper assessment.
+`package.py --dry-run` prints a plan without Xcode calls or creating an output directory. Execution writes `request.json`, per-target archives and logs, then `result.json`. The publisher consumes that receipt to generate immutable download names, the iOS OTA manifest and the installer.
 
-The publisher consumes result.json. It chooses immutable artifact destinations and generates the iOS OTA manifest from the exported IPA identity. The browser web manifest and Mac update feed are separate publication concerns. This packager does not inject app-specific updater settings or rewrite source files. Source provenance is checked against Git and retained in the artifact receipt. Configured signed source metadata is checked in archives and exported artifacts.
+| Receipt fields | Contents |
+| --- | --- |
+| `schema_version`, `status` | `1`, `"packaged"` |
+| `build_number`, `source_commit`, `targets` | Shared reservation, source SHA and target receipts |
+| Target `id`, `platform`, `bundle_identifier`, `version`, `build_number`, `source_commit` | Exported application identity |
+| Target `artifact`, `sha256`, `size_bytes` | Local IPA or ZIP and its checksum and size |
+| Optional `symbols`, `symbols_sha256` | dSYM ZIP and checksum |
+| Optional `symbol_maps`, `symbol_maps_manifest` | Map directory and entries with `file`, `sha256`, `size_bytes` |
+| Mac `notarized` | `true` after signing, notarization, stapling and Gatekeeper checks |
 
-Output directories must be new. Preserve a failed output and its request/logs, especially notarization submission IDs, before deciding on recovery. Use --resume with identical config, source, build and output directory to reuse completed archive/export stages and reconcile the saved notarization submission ID. A changed input is refused. An interrupted submission without a receipt stays held for manual Apple-history reconciliation and cannot automatically submit again. The unsigned fixture test exercises planning, IPA identity, hashes and receipts without signing or publishing; real-device installation and signed native/Catalyst exports require developer validation.
+For the first run, choose a new output directory. To recover, preserve it and use `package.py --resume` with the same config, source, build and paths. Completed archive/export stages are reused. Notarization resumes from the saved submission ID. If submission was interrupted before its receipt was saved, reconcile Apple's submission history before retrying. Source files and updater settings remain under the adopting project's control. See [Signed source provenance](#signed-source-provenance) for source checks.
 
 Exports are re-extracted before publication metadata is issued. iOS verification checks the app and embedded extension/watch bundles with codesign, requires device-platform metadata and matching reserved build numbers, and decodes each embedded provisioning profile using security cms. Profiles must be unexpired, device-bearing ad hoc distribution profiles, authorize the signed application identifier/team and disable get-task-allow. Set per-target `expected_entitlements` to a map of bundle identifier to expected entitlement key/value pairs when your app has specific capability requirements. Unconfigured capability values are observed through signed-profile identity checks rather than assigned application-specific defaults.
 
@@ -69,11 +77,28 @@ python3 tools/release.py --config beta.json --source-commit FULL_COMMIT_SHA --ou
 python3 tools/release.py --config beta.json --source-commit FULL_COMMIT_SHA --output artifacts/release-12 --resume
 ```
 
-Dry-run validates the plan without reservation, building, signing or network requests. Its planned build is a placeholder, replaced only by the service's durable reservation. Prepare-only reserves and packages and builds the site without deploying. Execution serializes one release directory, saves the complete request identity, reserves idempotently, packages and invokes the publisher, whose production checks verify metadata and public artifact checksums before completion. Resume reuses the saved reservation and package receipt, and stages publication in a fresh directory. Configuration, source and reserved-build changes are rejected. Published failures preserve logs and artifacts for inspection, including failures after deployment.
+Select the release mode for planning, publication or recovery.
 
-The optional --env-file accepts literal NAME=value lines, quoted literals and comments. It never evaluates shell expressions and preserves already-exported environment values. Use the developer's secret store or a private untracked file for OTA_BUILD_TOKEN and hosting credentials. Request receipts store configuration, so credentials belong in the environment rather than config. No enrollment, bootstrap deployment, UI prompting or credentials entry happens automatically.
+| `release.py` mode | Behavior |
+| --- | --- |
+| `--dry-run` | Validate and print the plan with a placeholder build number. No reservation, network request or output directory. |
+| Default | Save the request, reserve a build, package, deploy and verify the published artifacts. |
+| `--prepare-only` | Reserve, package and prepare the site locally. Requires the service reservation and signing environment for a new release. |
+| `--resume` | Reuse the saved request and reservation. Reuse an existing package receipt, or resume packaging. Stage publication in a fresh directory. |
+| `--resume --prepare-only` | Prepare offline when the reservation and package receipt already exist, including when `OTA_BUILD_TOKEN` is unavailable. |
 
-Run the focused tool tests with python3 tools/test_package.py, test_sparkle_package.py, test_notarization.py, test_mac_audit.py and test_release.py. Current tests validate orchestration through injected subprocess/HTTP responses and synthetic unsigned artifacts. A successful real signed native/Catalyst/iOS release remains a separate acceptance step.
+One release directory is serialized. Resume requires unchanged configuration, source and reserved build. Keep its receipts, archives and logs after failures, including failures reported after deployment.
+
+Use `--env-file` for literal `NAME=value` entries, quoted literals and comments. Already-exported environment values take precedence. Shell expressions are not evaluated. Credentials belong in the environment or an untracked secret file because the saved request includes configuration. Account login, device enrollment and initial site setup are separate setup steps.
+
+From the kit root, run unittest discovery for both tool test directories.
+
+```sh
+python3 -m unittest discover -s tools -p 'test_*.py'
+python3 -m unittest discover -s tools/tests -p 'test_*.py'
+```
+
+These suites use injected Apple-tool/HTTP responses and synthetic unsigned artifacts to check orchestration and rejection paths. Validate the adopting app's real signed exports and installation separately. The optional official Sparkle signer fixture is documented below.
 
 ## CloudKit distribution capabilities and optional schema policy
 
@@ -91,29 +116,46 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer python3 tools/test_spar
 
 This test generates an ephemeral CryptoKit signing key in memory, supplies it to the official tool via `--ed-key-file -` on stdin, runs the kit signer and independent CryptoKit verifier, prepares publication locally, then changes the ZIP and proves refusal even with its receipt checksum updated. The test does not write private keys or use a production Keychain identity.
 
-For offline website recovery with an existing verified package, `python3 tools/publish.py --result /path/to/packages/result.json --origin https://downloads.example --output /new/local/site` prepares locally without reserving or deploying. `release.py --resume --prepare-only` also stays offline when its saved reservation and package result are present, including when OTA_BUILD_TOKEN is unavailable. Starting a new release with prepare-only still needs the service reservation and developer build/signing environment.
+An existing package receipt can prepare the site offline with this command.
+
+```sh
+python3 tools/publish.py --result /path/to/packages/result.json --origin https://downloads.example --output /new/local/site
+```
 
 ## Import existing signed artifacts
 
-`import_artifacts.py` verifies existing iOS IPA and native macOS/Catalyst ZIP exports without requiring a previous kit receipt. Supply ordinary target config and explicit trusted import metadata. Artifact and symbol paths resolve relative to the config. Metadata contains source_commit, build_number, trusted_by_developer true and targets. Every target requires id, artifact, sha256, bundle_identifier, version and symbols_status. Use symbols_status provided with symbols pointing to the existing dSYM ZIP and symbols_sha256, or explicitly unavailable. Optional symbol_maps needs symbol_maps_manifest entries containing file basename, sha256 and size_bytes. Missing declared symbols or mismatched hashes fail rather than disappearing from the receipt.
+Use `import_artifacts.py` when you have signed IPA or Mac/Catalyst ZIP exports but no kit package receipt. Supply the normal target configuration and a trusted metadata JSON file. Artifact and symbol paths resolve relative to the config file.
+
+| Metadata scope | Required fields |
+| --- | --- |
+| Top level | `source_commit`, `build_number`, `trusted_by_developer: true`, `targets` |
+| Each target | `id`, `artifact`, `sha256`, `bundle_identifier`, `version`, `symbols_status` |
+| Supplied dSYMs | `symbols_status: "provided"`, `symbols`, `symbols_sha256` |
+| Unavailable dSYMs | `symbols_status: "unavailable"` |
+| Optional maps | `symbol_maps` and `symbol_maps_manifest` entries containing `file`, `sha256`, `size_bytes` |
+
+Target IDs must match the configured target set. Supply source provenance from the original release records. The importer verifies artifact bytes and signed identity, profiles/devices/platform, and Mac notarization/Gatekeeper evidence. A configured source metadata key is also checked. Updater-enabled Mac exports require the configured Sparkle signer. Missing declared symbols or mismatched hashes fail verification.
 
 ```sh
 python3 tools/import_artifacts.py --config beta.json --metadata trusted-existing-release.json --reservation prior-reservation.json --output artifacts/imported-12
 python3 tools/publish.py --result artifacts/imported-12/result.json --origin https://downloads.example --output artifacts/refreshed-site --notes prior-release-notes.txt --history prior-release-history.json
 ```
 
-The optional reservation cross-checks its source and build. Import performs no reservation, archive, signing of app code, notarization submission or deployment. It reuses signature/profile/device/platform and Mac ticket/Gatekeeper checks. Updater-enabled Mac ZIPs still require the configured Sparkle signer and independent verification of the exact ZIP. Receipts mark source_provenance developer_asserted because a signature alone does not establish which Git checkout produced an arbitrary existing artifact. The developer must establish that mapping through their original release evidence. Primary app identifier, marketing version, reserved build and artifact checksum must match the explicit metadata.
+`--reservation` optionally cross-checks the source and build against an existing reservation. Import creates a verification receipt without archiving, reserving, signing app code, submitting notarization or deploying.
 
-iOS-only, Mac-only and paired imports are supported. Each existing exported app keeps its normal target identifier. Retain the original release's notes, history, publication date and reservation alongside the artifacts. The publisher preserves recorded notes/date for an identical already-published artifact and refuses changed bytes for an existing build or replacing a newer production build. Use --deploy only after inspecting the locally prepared refresh.
-
-Packager receipts now bind dSYM bytes with symbols_sha256 and each generated UUID map with symbol_maps_manifest [{file,sha256,size_bytes}]. The one-command release forwards publication.history, maskable_icon, pinned_tab_icon and source_tree as the matching publisher flags, in addition to notes/icon.
-
+iOS-only, Mac-only and paired imports are supported. Retain the original notes, history, publication date and reservation. Inspect the prepared site before adding `--deploy`. An identical already-published artifact keeps its notes and date; changed bytes for an existing build and replacement of a newer live build are refused.
 
 ## Signed source provenance
 
-Every archive command supplies BETA_SOURCE_COMMIT with the requested full Git SHA. New adopters add BetaSourceCommit = $(BETA_SOURCE_COMMIT) to the application Info.plist and configure source_commit_key as BetaSourceCommit at top level or per target. The key must survive signing in both the archive and restored exported app, and its value must match the requested source. Existing projects can configure their own key and legacy_source_commit_keys during migration. All present configured keys must agree, and at least one must exist. Without configured keys, normal builds retain verified_checkout provenance; imports retain developer_asserted provenance. A matching configured value verified inside a signed artifact yields signed_metadata provenance. Configure source_commit_key for new applications to bind Git identity into their signed bytes.
+Archive commands supply `BETA_SOURCE_COMMIT` with the requested Git SHA. For a new integration, add the string `BetaSourceCommit = $(BETA_SOURCE_COMMIT)` to the application's Info.plist and set `source_commit_key` to `BetaSourceCommit` at top level or per target. The configured value is verified in both archived and exported signed bytes.
 
-Legacy projects whose Info.plist expands another build setting can configure source_commit_build_setting with that setting's identifier. Archive commands then supply both that setting and BETA_SOURCE_COMMIT with the same SHA, while source_commit_key/legacy_source_commit_keys select the actual signed Info.plist fields to verify.
+| Configuration or input | Receipt `source_provenance` |
+| --- | --- |
+| Configured source key matches the signed artifact | `signed_metadata` |
+| Normal build without a configured key, from the checked clean checkout | `verified_checkout` |
+| Imported artifact without a configured key, mapped to source by trusted release records | `developer_asserted` |
+
+Existing apps can use their own `source_commit_key` and `legacy_source_commit_keys`. At least one configured key must be present, and every present configured key must match. If the Info.plist expands a different build setting, set `source_commit_build_setting` to that identifier. Archive commands supply both it and `BETA_SOURCE_COMMIT` with the same SHA.
 
 ## Tool versions and provenance
 
