@@ -1,44 +1,61 @@
 # Set up beta distribution and crash collection
 
-Give this file to your coding agent in a checkout of the app you want to distribute. A suitable first prompt is **“Follow SETUP.md in Hockey Agent for this app. Walk me through the decisions, then build and verify our first beta.”**
+Copy this prompt into your coding agent in the app checkout.
+
+> Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app. Detect its existing platforms, confirm scope one question at a time, set up beta distribution and crash collection, and ship the first beta on Vercel.
+
+## Golden path
+
+1. Inspect the Xcode project and the app’s existing release configuration.
+2. On first setup, show the detected products. If scope is still open, ask one question such as **“I found iOS and Mac Catalyst. Use both for this beta?”** Wait for the answer.
+3. Reuse the app’s signing setup and Vercel destination. Configure distribution, updates and crash collection for the selected products. When asked to ship and public distribution is authorized, publish, verify and return the install URL and build number.
+
+For later releases, “ship a new beta” uses the saved setup. Interrupt only for a decision or action that actually blocks the requested work.
 
 ## 1. Meet the developer in their app
 
-Agent: work through the steps in order. Run the commands you can, show what you discovered, and ask one concrete question when a choice or a human account action is needed. After the developer answers, resume at that step. Keep a short record of the chosen targets, checks and public install URL in the adopting app. Keep credentials, report bodies and device identifiers out of that record.
+Agent: work through the steps in order and perform the available discovery and verification yourself. Keep one decision or manual action outstanding at a time. State the evidence, recommend the next choice and ask only for what remains unresolved. Wait for that answer before asking the next question. A scope choice, public-access authorization, account login and signing-profile selection are separate steps. Reuse earlier authorization and verified settings instead of asking the developer to supply them again. Keep a short record of the chosen targets, checks and public install URL in the adopting app. Keep credentials, report bodies and device identifiers out of that record.
 
-Locate this file's companion repository first. If you received a link to this file, clone the repository at the same revision. For a pasted copy, ask for a local kit checkout or use `gh repo clone ashtom/hockey-agent` with the developer’s existing access. Record the kit commit so a later agent can reproduce the setup. Use a separate checkout alongside the app, or vendor the kit at a pinned revision according to the developer's usual workflow. Set these shell variables to the two absolute paths.
+Locate this file's companion repository first. If you received a link to this file, clone the repository at the same revision. For a pasted copy, ask for a local kit checkout or use `gh repo clone ashtom/hockey-agent` with the developer’s existing access. Record the kit commit so a later agent can reproduce the setup. Inspect any existing `beta.local.json`, project release instructions, Vercel linkage and prior packaging/publication receipts before proposing new configuration. Reuse trusted choices after checking that they match the selected app and current environment. Use a separate checkout alongside the app, or vendor the kit at a pinned revision according to the developer's usual workflow. Set these shell variables to the two absolute paths.
 
 ```sh
 KIT=/path/to/hockey-agent
 APP=/path/to/the/app
 ```
 
-Ask which products to distribute: iPhone/iPad, Mac, or both. For Mac, establish whether this is a native macOS scheme or the iOS app built with Mac Catalyst. One Vercel project serves one app family. Explain the two installation experiences: registered iPhones and iPads install from Safari, and Mac testers download a signed, notarized app in a ZIP. The distribution origin is a public HTTPS site. Anyone with the URL can fetch the published binaries. Confirm that this audience is appropriate before publishing.
+Start with the existing app checkout and read its build and release instructions. Detect its configured products in step 2 before asking for platform scope. Keep this discovery read-only. One Vercel project serves one selected app family. Registered iPhones and iPads install from Safari; Mac testers download a signed, notarized ZIP. The distribution origin is public HTTPS, and anyone with its URL can fetch the published binaries. After scope is settled, explain that audience. Ask for public-access authorization separately if the current request or established release instructions have not already granted it.
 
 ## 2. Discover targets and signing settings
 
 Use a Mac with full Xcode, Python 3.11+, Git, and the Node version required by `site/package.json`. Check `xcodebuild -version`, `xcrun --find notarytool`, `python3 --version` and `node --version`. If Command Line Tools is selected, set `DEVELOPER_DIR` to the developer's Xcode installation for this shell. Respect the project's dependency manager and pinned SDK.
 
 ```sh
-python3 "$KIT/tools/discover.py" "$APP"
+python3 "$KIT/tools/discover.py" "$APP" --detect-platforms
 ```
 
-Select the workspace if that is how the app normally builds. Pass its path, or the chosen project path, to the helper again to list shared schemes. For each intended product, inspect its **actual Release settings**. Adapt this example to the chosen container and scheme:
+Start with `classification` (iOS only, Mac only, both, no shipping app, or unknown) and `detected_platforms` (`ios`, native `macos`, or `catalyst`). Check the app targets, bundle IDs, schemes and archive configurations in `containers[].schemes[]` against the project's release instructions. An iPhone/iPad app available on Apple silicon through “Designed for iPad” still uses iOS delivery. The report lists that compatibility separately.
+
+Present a short recommendation and ask once when scope has not already been established by the developer or a trusted release configuration. For example, **“I found an iOS app and a Mac Catalyst build in the Journal scheme. Set up beta distribution for both, or change the scope?”** For a Mac-only project, offer to proceed with Mac or expand to iOS. Use the same pattern for iOS-only. Create or enable another platform only when the developer chooses to expand.
+
+When detection is incomplete, inspect the cited project, generator and scheme files and rerun the relevant read-only checks. Describe the remaining uncertainty and ask the smallest concrete question needed to resolve it. For multiple app families, show the candidates with their bundle IDs and schemes and ask which app family to configure first. Finish that selection before creating a Vercel project or a release configuration. Distinguish shared frameworks, test hosts and extensions from distributable applications. A signing-team choice can be resolved later during signing setup.
+
+Use the confirmed selection for every following step. Add update, diagnostics, installation, signing and publication integration only to products recorded in that selection and `beta.local.json`. Platform-specific sections apply only when the corresponding product was selected. Discovery itself creates no targets or platform scaffolding.
+
+After confirmation, use the workspace or project and archive configuration identified for each selected product. Set `ARCHIVE_CONFIG` to its scheme's Archive configuration (often `Release`). Inspect signing for that product:
 
 ```sh
-python3 "$KIT/tools/discover.py" "$CONTAINER"
-python3 "$KIT/tools/discover.py" "$CONTAINER" --scheme "$SCHEME" --platform ios
+python3 "$KIT/tools/discover.py" "$CONTAINER" --scheme "$SCHEME" --platform ios --configuration "$ARCHIVE_CONFIG"
 ```
 
-Use `macos` or `catalyst` for the other destinations. Review effective app and extension bundle IDs, version/build, team, signing style, entitlements and Info.plist settings. Inspect embedded targets and archive configuration in the shared scheme, even if an extension is absent from the scheme's build-settings listing. For generated projects, make any lasting change in the generator's source. Ask the developer to choose when there are multiple viable schemes or teams. If the team is missing, have them select it in Xcode's **Signing & Capabilities** for their targets and rerun discovery.
+Use `macos` or `catalyst` for the other destinations. Review effective app and extension bundle IDs, version/build, team, signing style, entitlements and Info.plist settings. Inspect embedded targets and archive configuration in the shared scheme, even if an extension is absent from the scheme's build-settings listing. For generated projects, make any lasting change in the generator's source. Ask the developer to choose only when multiple viable schemes or teams remain unresolved after checking the project’s release configuration and previous selection. If the team is missing, have them select it in Xcode's **Signing & Capabilities** for their targets and rerun discovery.
 
-**iOS:** Have the developer confirm the intended tester devices are registered and included in the distribution profiles for the app and each signed extension. Use Xcode's automatic signing if the project uses it. For manual signing, ask for the path to their Release Testing / Ad Hoc export options plist with the per-bundle mappings. The team, profile and identity come from their project or their choices. [Apple's Ad Hoc provisioning guide](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/)
+**iOS:** Inspect the configured profiles and prior device requirements for the app and every signed extension. Reuse the established tester set and verify its profile coverage. Ask about registration only for missing or newly requested devices. Use Xcode's automatic signing if the project uses it. For manual signing, reuse the trusted Release Testing / Ad Hoc export options plist with per-bundle mappings; ask for its location only if it cannot be found. The team, profile and identity come from their project or their choices. [Apple's Ad Hoc provisioning guide](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/)
 
-**Mac:** Confirm access to the project's Developer ID Application signing identity, its private key or authorized cloud signing, and the entitlement profiles required by its capabilities. The app must support the hardened runtime for notarization. Ask the developer to choose an existing `notarytool` Keychain profile, or have them run `xcrun notarytool store-credentials` interactively and enter their Apple credentials there. Record only the profile alias locally. [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+**Mac:** Verify access to the configured Developer ID Application identity and capability profiles. Reuse the trusted signing and notarization configuration. The app must support the hardened runtime for notarization. If no profile has been selected, ask the developer to choose an existing `notarytool` Keychain alias. If credentials are missing, have them run `xcrun notarytool store-credentials` interactively and enter their Apple credentials there. Record only the profile alias locally. [Apple's notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
 ## 3. Create an app-specific local configuration
 
-Write `beta.local.json` in the adopting app, with project paths relative to that file. Ignore it, generated artifacts, private export plists, and any local secret files in **the adopting app's** Git configuration. Replace every example value below with a value discovered or chosen above. Keep only the platforms requested.
+Reuse the adopting app’s verified `beta.local.json`, updating only values that discovery shows need to change. For a first setup, write it with project paths relative to that file. Ignore it, generated artifacts, private export plists, and any local secret files in **the adopting app's** Git configuration. Replace every example value below with a value discovered or chosen above. Populate `targets` with the confirmed products and set each target’s `configuration` if its archive configuration differs from `Release`. The two-target example below illustrates a family that already contains separate iOS and native Mac products; use the detected paths, schemes and platform values for this app.
 
 ```json
 {
@@ -51,7 +68,7 @@ Write `beta.local.json` in the adopting app, with project paths relative to that
 }
 ```
 
-Use `workspace` in place of `project` for a workspace. A target can specify its own project or workspace. For Catalyst, use `"platform": "catalyst"` and the scheme that supports that destination. If manual signing is already configured, set the target's `export_options` to its developer-supplied plist path. Enable `allow_provisioning_updates` only if the developer wants Xcode to manage provisioning during this release. Ensure each bundle uses the reserved build setting for its bundle version. For each new adopting app target add the string Info.plist key `BetaSourceCommit` with value `$(BETA_SOURCE_COMMIT)`, and set the target’s `source_commit_key` to `BetaSourceCommit`. The packager verifies that the final signed bytes carry the requested Git SHA. Discover existing signed provenance keys on previously shipped apps and configure their actual names. Preserve existing bundle identifiers and production entitlements.
+Use `workspace` in place of `project` for a workspace. A target can specify its own project or workspace. For Catalyst, use `"platform": "catalyst"` and the scheme that supports that destination. If manual signing is already configured, set the target's `export_options` to its developer-supplied plist path. Enable `allow_provisioning_updates` only if the developer wants Xcode to manage provisioning during this release. Ensure each bundle uses the reserved build setting for its bundle version. For each configured adopting app target add the string Info.plist key `BetaSourceCommit` with value `$(BETA_SOURCE_COMMIT)`, and set the target’s `source_commit_key` to `BetaSourceCommit`. The packager verifies that the final signed bytes carry the requested Git SHA. Discover existing signed provenance keys on previously shipped apps and configure their actual names. Preserve existing bundle identifiers and production entitlements.
 
 Run a plan against the app's Git commit before reserving a build. The number here is for planning only:
 
@@ -66,13 +83,17 @@ Show the developer the resolved schemes, destinations, and archive paths. If a t
 
 ## 4. Set up the install site on Vercel
 
-1. Ask which Vercel team should own the site and what project name the developer wants. Create or select a dedicated project with the **Other** framework preset. For a new project, run `npx --yes vercel@65.14.0 link --cwd "$KIT/site"` and follow the prompts to select the chosen scope and create or link the named project. For an existing link, verify its scope and project before changing anything. Confirm the production domain in the Vercel project. Set `PROJECT`, `SCOPE`, and `ORIGIN` in the release shell to that project name, team slug, and stable HTTPS origin with no trailing slash. The CLI deploys a prepared directory containing both functions and signed binaries; configure the project for CLI deployments. A separate automatic deployment from Git can replace that directory with the empty template.
-2. Run `npx --yes vercel@65.14.0 whoami`. If login is needed, let the developer complete it. In the Vercel dashboard link a **private Vercel Blob** store to this project's Production environment. Confirm its server-side `BLOB_READ_WRITE_TOKEN` integration. Reports, symbol maps, build counters and release history use that store. The download files are public deployment assets. [Vercel Blob security](https://vercel.com/docs/vercel-blob/security)
-3. In the project's Production environment settings, create `APP_BUNDLE_IDS` from the exact distributed app bundle identifiers, comma-separated without spaces. Set `APP_BINARY_NAMES` to the exact executable names of the apps and any extensions whose frames should be named. Obtain these from Xcode's `EXECUTABLE_NAME` or the archived bundle's `CFBundleExecutable`. Keep historical IDs and names when supporting old builds.
-4. Have the developer generate a high-entropy `OTA_BUILD_TOKEN` in their secret manager. Store it as a sensitive Production environment variable and load the same value into the release shell through their normal secret manager. The release machine uses it to reserve builds, register releases, upload symbols, and read private reports. Only the public diagnostics URL belongs in an app. Environment changes take effect on deployment. [Vercel environment configuration](https://vercel.com/docs/environment-variables/managing-environment-variables)
-5. Confirm the selected platform’s install page, manifest or appcast, published binaries and diagnostics endpoint can be reached by a tester without Vercel team login. Administrator APIs have their own bearer authentication. Ask for the highest reserved or distributed integer build across both platforms and release channels. Use zero only for a new app. The kit's counter supports 1–9999; if the next suitable number exceeds that range, stop and agree on a compatible versioning policy before configuring the service.
+First inspect the trusted publication configuration, `.vercel/project.json`, previous receipts and the live origin. Verify the linked team, project and stable HTTPS origin belong to this app family. Reuse them when they agree. Set `PROJECT`, `SCOPE` and `ORIGIN` from that evidence. For an existing site, read its live release and counter before making changes.
 
-After the developer confirms the destination and public access, run:
+For missing setup, resolve these in order, one outstanding question or manual action at a time.
+
+1. Establish the Vercel team from existing access. Ask the developer to choose only if ownership remains ambiguous. Then resolve the project name, reusing a matching dedicated project when available. Run `npx --yes vercel@65.14.0 whoami`; if login is needed, request that manual action and wait for it to finish. Link the selected project with `npx --yes vercel@65.14.0 link --cwd "$KIT/site"`. Use the **Other** framework preset. Confirm the production domain from its actual project settings. Configure CLI deployments of the prepared site and signed binaries; an automatic Git deployment of the empty template can replace them.
+2. Verify the existing private Vercel Blob integration. If absent, ask the developer to link a **private Vercel Blob** store to Production, then resume after that action. Its server-side `BLOB_READ_WRITE_TOKEN` stores reports, symbol maps, counters and history. Download assets are public. [Vercel Blob security](https://vercel.com/docs/vercel-blob/security)
+3. Reconcile `APP_BUNDLE_IDS` and `APP_BINARY_NAMES` with the selected apps and signed extensions. Read executable names from build settings or archives. Preserve historical IDs and binary names required by earlier builds.
+4. Reuse `OTA_BUILD_TOKEN` through the developer’s configured secret manager and sensitive Production environment. If it is missing, request that the developer create and store a high-entropy token, then wait. Keep it out of chat and application bundles. It authorizes build reservation, release registration, private symbol uploads and report access. Environment changes take effect on deployment. [Vercel environment configuration](https://vercel.com/docs/environment-variables/managing-environment-variables)
+5. Reuse the existing counter and receipts. For a first initialization, inspect trusted release records for the highest reserved or distributed integer across platforms and channels. Ask for the missing history only if those records cannot establish it. Use zero for a confirmed new app. The counter supports 1–9999; an exhausted range requires a separate versioning decision. Confirm anonymous tester access for the selected public install paths. If public distribution has not been authorized, explain the binary visibility and request that authorization on its own before deployment.
+
+For a first site, after the destination and public access are authorized, run:
 
 ```sh
 (cd "$KIT/site" && npm ci --ignore-scripts && npm test)
@@ -85,9 +106,9 @@ The first deployment should show an empty installer and the counter should equal
 
 ## 5. Integrate installation, updates and crash collection
 
-**Mac.** Set up the first-launch offer to move into Applications, the Sparkle native plug-in, scheduled and manual checks, the signing key and safe restart callbacks. Use the complete [Mac setup and upgrade walkthrough](mac-updates/README.md), including the Catalyst target membership and sandbox instructions where applicable. Discover existing update keys and use the adopting developer's stable Vercel origin. If this app already has testers, identify the installed version they will upgrade from.
+**Mac.** Reuse an existing trusted installation/updater integration after verifying it against the configured product. For a first integration, set up the first-launch offer to move into Applications, the Sparkle native plug-in, scheduled and manual checks, the signing key and safe restart callbacks. Use the complete [Mac setup and upgrade walkthrough](mac-updates/README.md), including the Catalyst target membership and sandbox instructions where applicable. Discover existing update keys and use the adopting developer's stable Vercel origin. If this app already has testers, identify the installed version they will upgrade from.
 
-**iOS and iPadOS.** Wire foreground update offers and a manual Check for Updates action to the same origin. Use the [iOS update integration](ios-updates/README.md). Check the same-build, unsupported-OS, newer-build and failed-network paths on the chosen targets.
+**iOS and iPadOS.** Reuse verified update hooks. For a first integration, wire foreground update offers and a manual Check for Updates action to the same origin. Use the [iOS update integration](ios-updates/README.md). Check the same-build, unsupported-OS, newer-build and failed-network paths on the chosen targets.
 
 **Diagnostics.**
 
@@ -99,7 +120,7 @@ Commit the adopting app's reviewed integration and dependency changes, verify th
 
 ## 6. Reserve, package, then publish
 
-**Standard release.** Configure the top-level `publication` object in `beta.local.json` with `origin`, `project`, and `scope` from step 4, plus a `notes` path to reviewed release notes. The optional `icon` is the adopting app's high-resolution PNG. For Mac targets, set the same `install_origin` and the target's `sparkle` configuration from step 5. Review the [packaging and recovery guide](tools/PACKAGING.md), including capability-specific checks for the app's signed extensions and CloudKit containers. Verify the commit and any linked profile choices before reserving.
+**Standard release.** Configure the top-level `publication` object in `beta.local.json` with `origin`, `project`, and `scope` from step 4, plus a `notes` path to reviewed release notes. Reuse the configured artwork and notes path when they are valid for this release. The optional `icon` is the adopting app's high-resolution PNG. Discover existing branding assets before requesting artwork; ask only when the intended asset remains unresolved. Draft release notes from the actual source delta when no reviewed notes exist. For Mac targets, set the same `install_origin` and the target's `sparkle` configuration from step 5. Review the [packaging and recovery guide](tools/PACKAGING.md), including capability-specific checks for the app's signed extensions and CloudKit containers. Verify the commit and any linked profile choices before reserving.
 
 ```sh
 cd "$APP"
@@ -124,7 +145,7 @@ python3 "$KIT/tools/package.py" --config "$APP/beta.local.json" \
   --build-number "$BUILD" --source-commit "$SOURCE" --output "$RUN/package"
 ```
 
-Write the developer-approved release notes to `$RUN/notes.txt`, one nonempty item per line. Inspect `$RUN/package/result.json`: check the bundle IDs, exported versions, shared build number, SHA-256 values, and Mac notarization. Confirm matching dSYMs and UUID maps exist for each app's own executable; set **Debug Information Format** to **DWARF with dSYM File** for Release if needed. Keep logs, archives, dSYMs and the reservation private. Reconcile a saved notarization submission ID and resume the same request after recoverable interruptions. Ask the developer for a missing signing choice, permission or credential. Use [the packaging guide](tools/PACKAGING.md) to diagnose the failing stage.
+Reuse reviewed notes that describe this candidate, or write the reviewed source-derived notes to `$RUN/notes.txt`, one nonempty item per line. Inspect `$RUN/package/result.json`: check the bundle IDs, exported versions, shared build number, SHA-256 values, and Mac notarization. Confirm matching dSYMs and UUID maps exist for each app's own executable; set **Debug Information Format** to **DWARF with dSYM File** for Release if needed. Keep logs, archives, dSYMs and the reservation private. Reconcile a saved notarization submission ID and resume the same request after recoverable interruptions. Ask the developer for a missing signing choice, permission or credential. Use [the packaging guide](tools/PACKAGING.md) to diagnose the failing stage.
 
 Prepare the installer locally first. Inspect its generated HTML, release metadata and (for iOS) the manifest in `$RUN/preview`. Use a new output directory for production:
 
@@ -158,4 +179,4 @@ python3 "$KIT/tools/reports.py" "$BUILD"
 python3 "$KIT/tools/reports.py" "$BUILD" "$REPORT_PREFIX"
 ```
 
-A missing frame name calls for comparing the binary UUID in the report with the dSYM and the uploaded map. An empty inbox calls for checking consent, collector lifetime, the endpoint, the published build list, bundle IDs, HTTP receipt and OS delivery. Hand back the install URL, build, commit, evidence for each platform and outstanding human checks. Ongoing releases begin at step 6 with the same project, storage, and counter. Use the [feature and acceptance checklist](FEATURES.md) for handoff.
+A missing frame name calls for comparing the binary UUID in the report with the dSYM and the uploaded map. An empty inbox calls for checking consent, collector lifetime, the endpoint, the published build list, bundle IDs, HTTP receipt and OS delivery. Hand back the install URL, build, commit, evidence for each platform and outstanding human checks. Ongoing releases begin at step 6 using the verified product selection, project, signing configuration, update keys, storage, counter, artwork and current release notes. Ask again only when evidence exposes a new choice, missing authority or required manual action. Use the [feature and acceptance checklist](FEATURES.md) for handoff.
