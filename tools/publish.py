@@ -166,7 +166,7 @@ def prepare(result, origin, output, notes):
     if not build.isdigit() or not 1 <= int(build) <= 9999 or len(source) not in (40, 64) or any(c not in "0123456789abcdef" for c in source):
         raise ValueError('Invalid source/build')
     output.mkdir(parents=True, exist_ok=False)
-    files = ['package.json','package-lock.json','vercel.json','public/installer.js',
+    files = ['package.json','vercel.json','public/installer.js',
              'lib/current-release.json','lib/published-builds.json','lib/installer.html']
     files += ['api/'+name for name in ['bootstrap.js','symbol-status.js','build-number.js','diagnostics.js','download.js','installer.js','releases.js','reports.js','symbols.js']]
     files += ['lib/'+name for name in ['build-counter.js','current-release.js','release-history.js','symbolicate.js']]
@@ -343,7 +343,7 @@ def main():
         token=os.environ['OTA_BUILD_TOKEN']
         if live_release(origin) != before:
             raise ValueError('Published release advanced during preparation')
-        subprocess.run(['npx','--yes','vercel@65.14.0','deploy',str(args.output),'--project',args.project,'--scope',args.scope,'--prod','--yes'],check=True)
+        subprocess.run(['npx','--yes','vercel','deploy',str(args.output),'--project',args.project,'--scope',args.scope,'--prod','--yes'],check=True)
         live=request(origin,'/release.json')
         verify_live(args.output,origin,metadata)
         feed_path=args.output/'public/appcast.xml'

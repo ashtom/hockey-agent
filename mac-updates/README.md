@@ -10,16 +10,16 @@ Integrate the [Applications installer](../mac-install/README.md) for your app ar
 
 Use the adopting app's project generator if it has one. The kit supports the same native plug-in for AppKit, SwiftUI macOS and Mac Catalyst. The kit's standard Mac install path requires macOS 13 or later. Read the app's existing deployment targets first. If the selected integration would require raising one, show the affected devices and ask that compatibility decision on its own before changing it.
 
-1. Add the official Sparkle Swift package, pinned to 2.10.1 for this integration. Add a **macOS Bundle** target named `HockeyUpdater` to the project. Give it a unique identifier derived from the app's Mac bundle identifier and the same developer team. Include only [HockeyUpdaterHost.swift](AppKit/HockeyUpdaterHost.swift) in this target, link the Sparkle product, and ensure the framework is embedded in the bundle exactly once.
+1. Inspect the existing Sparkle package declaration and effective version. Keep a compatible version already used by the app after the bridge, signature and restart tests pass. For a first integration, add the official Sparkle package with a compatible 2.x requirement starting at the tested 2.10.1 API baseline. Preserve an existing compatible newer version when adapting this example. Record and review any required compatibility change before applying it. Add a **macOS Bundle** target named `HockeyUpdater` to the project. Give it a unique identifier derived from the app's Mac bundle identifier and the same developer team. Include only [HockeyUpdaterHost.swift](AppKit/HockeyUpdaterHost.swift) in this target, link the Sparkle product, and ensure the framework is embedded in the bundle exactly once.
 2. Set `NSPrincipalClass` to `HockeyUpdaterHost`, `SKIP_INSTALL = YES` and `LD_RUNPATH_SEARCH_PATHS = $(inherited) @loader_path/../Frameworks` on the bundle. Configure its hardened runtime, signing and deployment target to match the distributed Mac app.
 3. Add a target dependency and a **Copy Files → PlugIns** phase with **Code Sign On Copy** to the host app. For a shared iOS/Catalyst target, apply the Mac platform filter to the dependency and embedding. Add the two Swift files in [Host](Host) to the host app target. Confirm the finished Mac app contains `Contents/PlugIns/HockeyUpdater.bundle/Contents/Frameworks/Sparkle.framework`. Confirm a device IPA contains neither the plug-in nor Sparkle. [Sparkle's Catalyst integration](https://sparkle-project.org/documentation/programmatic-setup/#create-an-updater-in-mac-catalyst)
-4. The following XcodeGen fragment shows a shared iOS/Catalyst host. For a native macOS host, **omit the `platformFilter` line**. In the shared-target form XcodeGen maps it to Mac Catalyst, which would skip the copy phase in a native Mac target. Replace the build setting names with the adopting project's actual settings.
+4. The following XcodeGen fragment shows a shared iOS/Catalyst host. For a native macOS host, **omit the `platformFilter` line**. In the shared-target form XcodeGen maps it to Mac Catalyst, which would skip the copy phase in a native Mac target. Replace the build setting names with the adopting project's actual settings. Set the example Sparkle version to the compatible version confirmed in step 1.
 
 ```yaml
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    exactVersion: 2.10.1
+    from: 2.10.1
 targets:
   HockeyUpdater:
     type: bundle
@@ -96,3 +96,7 @@ After the first active scene's installation check, call `updates.start()`. Conne
 Build and publish successive test builds N and N+1 with the same app identity, updater key and stable feed. On a dedicated test Mac, install N from its downloaded ZIP, exercise Move & Reopen, decline and suppression on fresh installs, and verify the actual bundle location. Open an unsaved editor in N, check for updates, and try to install N+1. Verify work is saved or the app explains the refusal. With that work resolved, retry and confirm the relaunched process reports build N+1 at the installed path with the document intact. Exercise a scheduled check and a manual check. Repeat on each distributed architecture and app variant; record the exact builds and outcome.
 
 For an automated local smoke check, compile both Swift files in `Host/` and `Tests/Probe.swift` together with `xcrun --sdk macosx swiftc`. Run the resulting executable with the absolute path of the embedded `HockeyUpdater.bundle` in a disposable build. It loads the real plug-in, checks its Objective-C selectors and exercises the app's restart callback contract without installing an update.
+
+## Dependency maintenance
+
+The example uses a compatible Sparkle 2.x requirement starting at 2.10.1. The resolver can select newer compatible releases. Preserve an adopting app’s established package requirements and update signing lineage. This kit carries no package lock or resolved-file requirement. Pair an upstream update with the matching official signer, bridge/restart tests and signed update acceptance while retaining key continuity. The [third-party notices](../THIRD_PARTY_NOTICES.md) record the sources of the included license texts; their historical versions do not fix the version selected by a consumer’s package manager.

@@ -37,7 +37,7 @@ def main():
                 raise RuntimeError('A release already exists; refusing empty deployment')
         except urllib.error.HTTPError as error:
             if error.code!=404: raise
-        subprocess.run(['npx','--yes','vercel@65.14.0','deploy',str(pathlib.Path(__file__).resolve().parents[1]/'site'),
+        subprocess.run(['npx','--yes','vercel','deploy',str(pathlib.Path(__file__).resolve().parents[1]/'site'),
                         '--project',args.project,'--scope',args.scope,'--prod','--yes'], check=True)
     request = urllib.request.Request(args.origin.rstrip('/')+'/api/bootstrap',
         data=json.dumps({'build_number':args.seed}).encode(),

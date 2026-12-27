@@ -1,0 +1,9 @@
+//
+//  LetsMove.swift
+//  LetsMove
+//
+//  Created by Andy Kim at Potion Factory LLC on 9/17/09
+//  Rewritten in Swift by Maxim Ananov 04/08/2026
+//
+//  The contents of this file are dedicated to the public domain.
+

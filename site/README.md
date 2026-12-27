@@ -10,7 +10,7 @@ Link a **private** Blob store to the Vercel project so `BLOB_READ_WRITE_TOKEN` i
 - `APP_BUNDLE_IDS` is the comma-separated exact bundle IDs of the iOS and Mac apps. `APP_BUNDLE_ID` supports a single app. There is no production identity fallback. Configure the IDs derived from the signed packaging targets before publishing.
 - `APP_BINARY_NAMES` is the comma-separated exact native binary names that symbolication may inspect, including extensions. Configure this explicitly for real apps.
 
-Use Node 26 and Python 3.11+. Run `npm ci --ignore-scripts` and `npm test` in `site`. Vercel CLI authentication, a production HTTPS domain and storage setup are operator prerequisites. No credentials are copied into generated deployments.
+Use the Node runtime declared by the site manifest and Python 3.11+. Run `npm install --ignore-scripts --package-lock=false` and `npm test` in `site`. Vercel CLI authentication, a production HTTPS domain and storage setup are operator prerequisites. No credentials are copied into generated deployments.
 
 ## Bootstrap and adopting an app
 
@@ -54,3 +54,7 @@ Publisher writes compact `release.json` and enforces the iOS update client's 16 
 The standard shared appcast supports arm64 and universal Mac updates. An Intel-only updater package needs a separately verified architecture-specific feed strategy. Sparkle documents an `arm64` hardware requirement, which the shared feed emits for arm64-only updates. See [Sparkle hardware requirements](https://sparkle-project.org/documentation/api-reference/Classes/SUAppcastItem.html). Intel-only applications without Sparkle remain available through manual ZIP installation.
 
 Private symbol paths are accepted only with packaging provenance. `symbols_sha256` must match the bounded dSYM ZIP. Each `symbol_maps_manifest` entry binds one UUID filename to its hash and byte size, and the directory must contain exactly the declared map set. Publisher checks these before deployment and again before uploading. Preserve the packager's receipt and original symbols through recovery.
+
+## Runtime and dependency resolution
+
+Use the Node runtime supported by `package.json`. Install with `npm install --ignore-scripts --package-lock=false`; the kit uses ordinary manifest resolution and invokes Vercel with `npx --yes vercel`. Run the site tests after dependency updates, including storage concurrency, private uploads, diagnostics, receipts and symbolication. Check the installed dependency notices when distributing site code. See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
