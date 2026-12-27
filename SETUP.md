@@ -4,6 +4,14 @@ Copy this prompt into your coding agent in the app checkout.
 
 > Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app. Detect its existing platforms, confirm scope one question at a time, set up beta distribution and crash collection, and ship the first beta on Vercel.
 
+## Golden path
+
+1. Inspect the Xcode project and the app’s existing release configuration.
+2. On first setup, show the detected products. If scope is still open, ask one question such as **“I found iOS and Mac Catalyst. Use both for this beta?”** Wait for the answer.
+3. Reuse the app’s signing setup and Vercel destination. Configure distribution, updates and crash collection for the selected products. When asked to ship and public distribution is authorized, publish, verify and return the install URL and build number.
+
+For later releases, “ship a new beta” uses the saved setup. Interrupt only for a decision or action that actually blocks the requested work.
+
 ## 1. Meet the developer in their app
 
 Agent: work through the steps in order and perform the available discovery and verification yourself. Keep one decision or manual action outstanding at a time. State the evidence, recommend the next choice and ask only for what remains unresolved. Wait for that answer before asking the next question. A scope choice, public-access authorization, account login and signing-profile selection are separate steps. Reuse earlier authorization and verified settings instead of asking the developer to supply them again. Keep a short record of the chosen targets, checks and public install URL in the adopting app. Keep credentials, report bodies and device identifiers out of that record.
