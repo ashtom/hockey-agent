@@ -38,7 +38,7 @@ import LetsMove
         alert.informativeText = "Quit the app and use Finder to copy it to Applications. If a copy already exists, review it before replacing it.\n\n" + details
         alert.addButton(withTitle: "OK"); alert.runModal()
     }
-    /// Mirrors the pinned upstream folder selection so preflight checks only its actual destination.
+    /// Mirrors the upstream folder selection so preflight checks only its actual destination.
     public static func preferredApplicationsDirectory() -> URL? {
         let manager = FileManager.default
         if let user = manager.urls(for: .applicationDirectory, in: .userDomainMask).first,

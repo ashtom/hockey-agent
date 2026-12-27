@@ -15,7 +15,7 @@ public enum InstallationError: LocalizedError {
     }
 }
 
-/// Signature and existing-destination preflight for the pinned upstream installer.
+/// Signature and existing-destination preflight for the upstream installer.
 public struct ApplicationInstaller {
     public struct Identity: Equatable, Sendable {
         public let identifier: String

@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
@@ -21,6 +22,10 @@ class PublishTests(unittest.TestCase):
                 self.assertTrue((root/'site/api/diagnostics.js').is_file())
                 self.assertFalse((root/'site/upload-symbols.js').exists())
                 self.assertFalse((root/'site/node_modules').exists())
+                self.assertFalse((root/'site/package-lock.json').exists())
+                self.assertFalse((root/'site/npm-shrinkwrap.json').exists())
+                config = json.loads((root / 'site/vercel.json').read_text())
+                self.assertEqual(config['installCommand'],'npm install --ignore-scripts --package-lock=false')
                 page=(root/'site/lib/installer.html').read_text()
                 self.assertIn('&lt;safe&gt;',page)
                 self.assertIn('Sample &lt;Beta&gt;',page)
@@ -124,3 +129,22 @@ class SymbolProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'provenance'):publish.validate_symbol_inputs(result)
             path.write_bytes(b'map');symbols.write_bytes(b'bad')
             with self.assertRaisesRegex(ValueError,'provenance'):publish.validate_symbol_inputs(result)
+
+
+class UnlockedSiteTests(unittest.TestCase):
+    def test_publisher_prepares_without_a_lock_and_excludes_local_locks(self):
+        from unittest.mock import patch
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);kit=root/'kit';kit.mkdir()
+            shutil.copytree(publish.KIT/'site',kit/'site',ignore=shutil.ignore_patterns('node_modules','package-lock.json','test','__pycache__'))
+            artifact=root/'app.ipa';artifact.write_bytes(b'ipa')
+            target=dict(id='ios',platform='ios',bundle_identifier='com.example.app',version='1.0',minimum_os_version='17.0',
+                        build_number='1',artifact=str(artifact),sha256=hashlib.sha256(b'ipa').hexdigest(),size_bytes=3)
+            result=dict(schema_version=1,status='packaged',source_commit='a'*40,build_number='1',targets=[target])
+            with patch.object(publish,'KIT',kit):
+                publish.prepare(result,'https://beta.example',root/'first',[])
+                (kit/'site/package-lock.json').write_text('local lock must not ship')
+                publish.prepare(result,'https://beta.example',root/'second',[])
+            self.assertFalse((root/'first/package-lock.json').exists())
+            self.assertFalse((root/'second/package-lock.json').exists())

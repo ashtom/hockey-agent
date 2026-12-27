@@ -1,0 +1,319 @@
+{
+  "schema_version": 2,
+  "snapshot_at": "2026-12-27T23:38:35.146702+00:00",
+  "scope": "notice snapshot of actual installed downstream site packages; versions are informational",
+  "packages": [
+    {
+      "name": "@vercel/blob",
+      "version": "3.0.1",
+      "license": "Apache-2.0",
+      "installed_path": "node_modules/@vercel/blob",
+      "notices": [
+        {
+          "path": "licenses/vercel--blob-3.0.1/license.md",
+          "source_path": "license.md",
+          "sha256": "2b6fc3f4a995e6ad29f4e2ed8881a32979058b8d6557efaa6d86b7e985849f40"
+        }
+      ]
+    },
+    {
+      "name": "@vercel/cli-config",
+      "version": "0.6.4",
+      "license": "Apache-2.0",
+      "installed_path": "node_modules/@vercel/cli-config",
+      "notices": [
+        {
+          "path": "licenses/vercel--cli-config-0.6.4/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2"
+        }
+      ]
+    },
+    {
+      "name": "@vercel/cli-exec",
+      "version": "2.0.4",
+      "license": "Apache-2.0",
+      "installed_path": "node_modules/@vercel/cli-exec",
+      "notices": [
+        {
+          "path": "licenses/vercel--cli-exec-2.0.4/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2"
+        }
+      ]
+    },
+    {
+      "name": "@vercel/oidc",
+      "version": "6.0.8",
+      "license": "Apache-2.0",
+      "installed_path": "node_modules/@vercel/oidc",
+      "notices": [
+        {
+          "path": "licenses/vercel--oidc-6.0.8/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "b070d77bfb2c52a1dd6996de0ce5f64c49a0ca55c889b163a963ddf5cb001ee2"
+        }
+      ]
+    },
+    {
+      "name": "cross-spawn",
+      "version": "7.1.2",
+      "license": "MIT",
+      "installed_path": "node_modules/cross-spawn",
+      "notices": [
+        {
+          "path": "licenses/cross-spawn-7.1.2/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1"
+        }
+      ]
+    },
+    {
+      "name": "execa",
+      "version": "5.1.1",
+      "license": "MIT",
+      "installed_path": "node_modules/execa",
+      "notices": [
+        {
+          "path": "licenses/execa-5.1.1/license",
+          "source_path": "license",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "get-stream",
+      "version": "6.0.1",
+      "license": "MIT",
+      "installed_path": "node_modules/get-stream",
+      "notices": [
+        {
+          "path": "licenses/get-stream-6.0.1/license",
+          "source_path": "license",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "human-signals",
+      "version": "2.1.0",
+      "license": "Apache-2.0",
+      "installed_path": "node_modules/human-signals",
+      "notices": [
+        {
+          "path": "licenses/human-signals-2.1.0/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "0f2c1c521a08ca2e202316a29c57cba39077ebe2618cf10f23df410f4047f60a"
+        }
+      ]
+    },
+    {
+      "name": "is-stream",
+      "version": "2.0.1",
+      "license": "MIT",
+      "installed_path": "node_modules/is-stream",
+      "notices": [
+        {
+          "path": "licenses/is-stream-2.0.1/license",
+          "source_path": "license",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "isexe",
+      "version": "2.0.0",
+      "license": "ISC",
+      "installed_path": "node_modules/isexe",
+      "notices": [
+        {
+          "path": "licenses/isexe-2.0.0/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+        }
+      ]
+    },
+    {
+      "name": "merge-stream",
+      "version": "2.0.0",
+      "license": "MIT",
+      "installed_path": "node_modules/merge-stream",
+      "notices": [
+        {
+          "path": "licenses/merge-stream-2.0.0/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "2cee71bf4612fc2efe1c6261e3f2b21f3c7259ef8a4f3593b095ae7a7bd65ad9"
+        }
+      ]
+    },
+    {
+      "name": "mimic-fn",
+      "version": "2.1.0",
+      "license": "MIT",
+      "installed_path": "node_modules/mimic-fn",
+      "notices": [
+        {
+          "path": "licenses/mimic-fn-2.1.0/license",
+          "source_path": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+        }
+      ]
+    },
+    {
+      "name": "npm-run-path",
+      "version": "4.0.1",
+      "license": "MIT",
+      "installed_path": "node_modules/npm-run-path",
+      "notices": [
+        {
+          "path": "licenses/npm-run-path-4.0.1/license",
+          "source_path": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+        }
+      ]
+    },
+    {
+      "name": "onetime",
+      "version": "5.1.2",
+      "license": "MIT",
+      "installed_path": "node_modules/onetime",
+      "notices": [
+        {
+          "path": "licenses/onetime-5.1.2/license",
+          "source_path": "license",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "os-paths",
+      "version": "4.4.0",
+      "license": "MIT",
+      "installed_path": "node_modules/os-paths",
+      "notices": [
+        {
+          "path": "licenses/os-paths-4.4.0/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455"
+        }
+      ]
+    },
+    {
+      "name": "path-key",
+      "version": "3.1.1",
+      "license": "MIT",
+      "installed_path": "node_modules/path-key",
+      "notices": [
+        {
+          "path": "licenses/path-key-3.1.1/license",
+          "source_path": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+        }
+      ]
+    },
+    {
+      "name": "shebang-command",
+      "version": "2.0.0",
+      "license": "MIT",
+      "installed_path": "node_modules/shebang-command",
+      "notices": [
+        {
+          "path": "licenses/shebang-command-2.0.0/license",
+          "source_path": "license",
+          "sha256": "69dee148a2cc470554dfa7142e830662062394d0fe67cddd379aba90dc60d6b3"
+        }
+      ]
+    },
+    {
+      "name": "shebang-regex",
+      "version": "3.0.0",
+      "license": "MIT",
+      "installed_path": "node_modules/shebang-regex",
+      "notices": [
+        {
+          "path": "licenses/shebang-regex-3.0.0/license",
+          "source_path": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+        }
+      ]
+    },
+    {
+      "name": "signal-exit",
+      "version": "3.0.7",
+      "license": "ISC",
+      "installed_path": "node_modules/signal-exit",
+      "notices": [
+        {
+          "path": "licenses/signal-exit-3.0.7/LICENSE.txt",
+          "source_path": "LICENSE.txt",
+          "sha256": "e05b1eaf5b5f99b7ad75cd1f38858ff9a311780b97715ead67936d60bf96aa7e"
+        }
+      ]
+    },
+    {
+      "name": "strip-final-newline",
+      "version": "2.0.0",
+      "license": "MIT",
+      "installed_path": "node_modules/strip-final-newline",
+      "notices": [
+        {
+          "path": "licenses/strip-final-newline-2.0.0/license",
+          "source_path": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+        }
+      ]
+    },
+    {
+      "name": "which",
+      "version": "2.0.2",
+      "license": "ISC",
+      "installed_path": "node_modules/which",
+      "notices": [
+        {
+          "path": "licenses/which-2.0.2/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+        }
+      ]
+    },
+    {
+      "name": "xdg-app-paths",
+      "version": "5.1.0",
+      "license": "MIT",
+      "installed_path": "node_modules/xdg-app-paths",
+      "notices": [
+        {
+          "path": "licenses/xdg-app-paths-5.1.0/license",
+          "source_path": "license",
+          "sha256": "284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455"
+        }
+      ]
+    },
+    {
+      "name": "xdg-portable",
+      "version": "7.3.0",
+      "license": "MIT",
+      "installed_path": "node_modules/xdg-portable",
+      "notices": [
+        {
+          "path": "licenses/xdg-portable-7.3.0/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "284ff307d5455fccaa8c79bdf28768934af711ef28bd7774180e906817c71455"
+        }
+      ]
+    },
+    {
+      "name": "zod",
+      "version": "4.6.7",
+      "license": "MIT",
+      "installed_path": "node_modules/zod",
+      "notices": [
+        {
+          "path": "licenses/zod-4.6.7/LICENSE",
+          "source_path": "LICENSE",
+          "sha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
+        }
+      ]
+    }
+  ]
+}

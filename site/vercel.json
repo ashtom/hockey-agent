@@ -2,7 +2,7 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
-  "installCommand": "npm ci --ignore-scripts",
+  "installCommand": "npm install --ignore-scripts --package-lock=false",
   "functions": {
     "api/*.js": {
       "includeFiles": "lib/**"

@@ -27,7 +27,7 @@ Start with the existing app checkout and read its build and release instructions
 
 ## 2. Discover targets and signing settings
 
-Use a Mac with full Xcode, Python 3.11+, Git, and the Node version required by `site/package.json`. Check `xcodebuild -version`, `xcrun --find notarytool`, `python3 --version` and `node --version`. If Command Line Tools is selected, set `DEVELOPER_DIR` to the developer's Xcode installation for this shell. Respect the project's dependency manager and pinned SDK.
+Use a Mac with full Xcode, Python 3.11+, Git, and the Node version required by `site/package.json`. Check `xcodebuild -version`, `xcrun --find notarytool`, `python3 --version` and `node --version`. If Command Line Tools is selected, set `DEVELOPER_DIR` to the developer's Xcode installation for this shell. Respect the project's dependency manager and selected SDK.
 
 ```sh
 python3 "$KIT/tools/discover.py" "$APP" --detect-platforms
@@ -87,7 +87,7 @@ First inspect the trusted publication configuration, `.vercel/project.json`, pre
 
 For missing setup, resolve these in order, one outstanding question or manual action at a time.
 
-1. Establish the Vercel team from existing access. Ask the developer to choose only if ownership remains ambiguous. Then resolve the project name, reusing a matching dedicated project when available. Run `npx --yes vercel@65.14.0 whoami`; if login is needed, request that manual action and wait for it to finish. Link the selected project with `npx --yes vercel@65.14.0 link --cwd "$KIT/site"`. Use the **Other** framework preset. Confirm the production domain from its actual project settings. Configure CLI deployments of the prepared site and signed binaries; an automatic Git deployment of the empty template can replace them.
+1. Establish the Vercel team from existing access. Ask the developer to choose only if ownership remains ambiguous. Then resolve the project name, reusing a matching dedicated project when available. Run `npx --yes vercel whoami`; if login is needed, request that manual action and wait for it to finish. Link the selected project with `npx --yes vercel link --cwd "$KIT/site"`. Use the **Other** framework preset. Confirm the production domain from its actual project settings. Configure CLI deployments of the prepared site and signed binaries; an automatic Git deployment of the empty template can replace them.
 2. Verify the existing private Vercel Blob integration. If absent, ask the developer to link a **private Vercel Blob** store to Production, then resume after that action. Its server-side `BLOB_READ_WRITE_TOKEN` stores reports, symbol maps, counters and history. Download assets are public. [Vercel Blob security](https://vercel.com/docs/vercel-blob/security)
 3. Reconcile `APP_BUNDLE_IDS` and `APP_BINARY_NAMES` with the selected apps and signed extensions. Read executable names from build settings or archives. Preserve historical IDs and binary names required by earlier builds.
 4. Reuse `OTA_BUILD_TOKEN` through the developer’s configured secret manager and sensitive Production environment. If it is missing, request that the developer create and store a high-entropy token, then wait. Keep it out of chat and application bundles. It authorizes build reservation, release registration, private symbol uploads and report access. Environment changes take effect on deployment. [Vercel environment configuration](https://vercel.com/docs/environment-variables/managing-environment-variables)
@@ -96,7 +96,7 @@ For missing setup, resolve these in order, one outstanding question or manual ac
 For a first site, after the destination and public access are authorized, run:
 
 ```sh
-(cd "$KIT/site" && npm ci --ignore-scripts && npm test)
+(cd "$KIT/site" && npm install --ignore-scripts --package-lock=false && npm test)
 python3 "$KIT/tools/bootstrap-site.py" --origin "$ORIGIN" --project "$PROJECT" \
   --scope "$SCOPE" --seed "$LAST_BUILD" --deploy
 curl -fsS "$ORIGIN/api/build-number"
@@ -106,15 +106,17 @@ The first deployment should show an empty installer and the counter should equal
 
 ## 5. Integrate installation, updates and crash collection
 
-**Mac.** Reuse an existing trusted installation/updater integration after verifying it against the configured product. For a first integration, set up the first-launch offer to move into Applications, the Sparkle native plug-in, scheduled and manual checks, the signing key and safe restart callbacks. Use the complete [Mac setup and upgrade walkthrough](mac-updates/README.md), including the Catalyst target membership and sandbox instructions where applicable. Discover existing update keys and use the adopting developer's stable Vercel origin. If this app already has testers, identify the installed version they will upgrade from.
+**Mac.** Inspect the app’s actual Sparkle declaration and resolved version first. Keep a compatible version already in use after running the bridge, signing and restart checks. Sparkle 2.10.1 is the tested first-integration example. Preserve an existing compatible newer version when applying that example. Reuse an existing trusted installation/updater integration after verifying it against the configured product. For a first integration, set up the first-launch offer to move into Applications, the Sparkle native plug-in, scheduled and manual checks, the signing key and safe restart callbacks. Use the complete [Mac setup and upgrade walkthrough](mac-updates/README.md), including the Catalyst target membership and sandbox instructions where applicable. Discover existing update keys and use the adopting developer's stable Vercel origin. If this app already has testers, identify the installed version they will upgrade from.
 
 **iOS and iPadOS.** Reuse verified update hooks. For a first integration, wire foreground update offers and a manual Check for Updates action to the same origin. Use the [iOS update integration](ios-updates/README.md). Check the same-build, unsupported-OS, newer-build and failed-network paths on the chosen targets.
 
 **Diagnostics.**
 
-Add `native/` as a **local Swift package**, link the `BetaDiagnostics` product to each selected app target, and import it in the app lifecycle. Vendor the package or pin the kit's location so other developers and CI can resolve the dependency. If the app is generated by XcodeGen, Tuist or another tool, add the dependency there. Use the complete [native integration example](native/README.md) for SwiftUI, UIKit or AppKit.
+Add `native/` as a **local Swift package**, link the `BetaDiagnostics` product to each selected app target, and import it in the app lifecycle. Vendor the package or configure a stable local kit path so other developers and CI can resolve the dependency. If the app is generated by XcodeGen, Tuist or another tool, add the dependency there. Use the complete [native integration example](native/README.md) for SwiftUI, UIKit or AppKit.
 
 Configure the public HTTPS endpoint `$ORIGIN/api/diagnostics` and the running app's bundle identifier. Use a private Application Support directory per app. Enable the collector for the intended beta configuration. Explain diagnostic sharing to testers and restore their explicit preference at launch. Retain the collector, flush queued reports when the app becomes active, and clear the queue on opt-out. Wire a user-initiated local report list and export action using the native guide. If the developer needs the original full MetricKit report locally, implement its separate consent and purge controls. Upload the minimized report. Confirm both enabled and disabled behavior locally. If the app is sandboxed on Mac, inspect its network-client entitlement before testing delivery. Preserve the app's privacy disclosures and explain the actual collection and retention policy to its owner. [Apple MetricKit](https://developer.apple.com/documentation/MetricKit)
+
+Before packaging, add the kit MIT text to each target that includes kit code. For a Mac target that uses Sparkle or LetsMove, also include the notices for the components it ships. Check the resources in the exported app. [Carrying licenses into the distributed product](#carry-licenses-into-the-distributed-product)
 
 Commit the adopting app's reviewed integration and dependency changes, verify the release checkout is clean, and record its SHA. Run its normal release checks. Keep release-specific local files under ignored paths.
 
@@ -180,3 +182,17 @@ python3 "$KIT/tools/reports.py" "$BUILD" "$REPORT_PREFIX"
 ```
 
 A missing frame name calls for comparing the binary UUID in the report with the dSYM and the uploaded map. An empty inbox calls for checking consent, collector lifetime, the endpoint, the published build list, bundle IDs, HTTP receipt and OS delivery. Hand back the install URL, build, commit, evidence for each platform and outstanding human checks. Ongoing releases begin at step 6 using the verified product selection, project, signing configuration, update keys, storage, counter, artwork and current release notes. Ask again only when evidence exposes a new choice, missing authority or required manual action. Use the [feature and acceptance checklist](FEATURES.md) for handoff.
+
+## Dependencies and toolchains
+
+The kit's dependency resolution, toolchain requirements and upgrade checks are in [Dependencies and toolchains](tools/DEPENDENCIES.md). Preserve the app's existing resolved project dependencies and SDK choice. Run site Node tooling separately from the app's dependency manager. Record the selected tool versions with release receipts. Include [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) when copying or vendoring the kit.
+
+## Carry licenses into the distributed product
+
+When copying kit code into an application, retain the complete [MIT license](LICENSE) and copyright text with that code. Add a copy named `HockeyAgent-LICENSE.txt` to the app target's resource phase, so the final app contains it. For generated projects, declare that resource in the generator source. A source-repository license alone does not establish that the archived app contains the notice.
+
+For Sparkle integration, copy the complete license/notice supplied with the exact selected Sparkle release into app resources as `Sparkle-LICENSE.txt`, including its copyright and third-party notice text. Preserve the framework's existing notices as well. Use [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) to identify the relevant upstream source and shipped licenses. Apply the corresponding notice instructions for LetsMove when including the first-install component.
+
+Before signing the distribution archive, ensure those resources belong to the shipping target. After archiving and export, inspect the actual app resource directory and compare each bundled notice byte-for-byte with its reviewed source. Native Mac resources are normally under `App.app/Contents/Resources`; iOS resources are normally at the app bundle root. Confirm the equivalent files in the exported IPA or extracted Mac ZIP, and rerun signature validation after any rebuild. Add notice changes to the build inputs, then rebuild and sign the app.
+
+Developers copying or adapting site code should retain the kit MIT text alongside that source and follow [the site's third-party notices](third-party/site/README.md) for the dependency versions actually installed. Recheck those notices when changing the site manifest or Vercel SDK. Keep source attribution and notices when redistributing the standalone tools or native adapters.
