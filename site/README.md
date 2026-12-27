@@ -29,3 +29,28 @@ Apps POST raw minimized MetricKit JSON to `/api/diagnostics`. The endpoint accep
 Administrators read `/api/reports` with the bearer token. `/api/symbols` issues narrowly scoped direct-upload tokens for private dSYM ZIPs and UUID symbol maps. Symbolication names app frames only, retains system offsets, and preserves original reports. Keep storage access and the administrator token restricted. `/api/releases` exposes public release metadata and request counts only. Counts measure requests, not installations or unique users.
 
 The private admin GET `/api/symbol-status?pathname=…` lets publisher recovery skip a previously stored immutable dSYM ZIP. Target-qualified names prevent iOS/Mac collisions. A retained packaging receipt is required for retries. UUID map uploads can be repeated.
+
+## Mac updates and first installation
+
+For updater-enabled packages, the packaging receipt includes `sparkle` with canonical `public_ed_key` and `ed_signature`, and `feed_url` read from the signed app. Publisher independently verifies the signature over the exact final ZIP using the adjacent CryptoKit verifier. The signed feed URL must equal the configured HTTPS origin plus `/appcast.xml`. A malformed signature, moved origin, missing updater signature or changed ZIP blocks preparation.
+
+The generated Sparkle RSS enclosure points directly to the immutable ZIP and carries its exact byte length, reserved build, target marketing version and EdDSA signature. The feed also declares the exported minimum macOS version and Apple silicon requirement when applicable. It is served as XML with revalidation caching, while immutable package URLs use long-lived immutable caching. After deployment, publisher compares the live feed bytes and MIME type with the prepared feed and checks the public ZIP digest. Recovery regenerates the same update identity while preserving original release notes and publication time.
+
+An iOS-only release and a Mac app without Sparkle remain installable without generating an update feed. For first Mac installation, the installer explains opening the ZIP, moving the app into Applications and opening it there. Subsequent in-app updates depend on the app's Sparkle integration and signing configuration. These tools do not add Sparkle to an app that does not use it.
+
+Use `--icon path/to/app.png` to supply a product-owned PNG favicon/touch icon. The generated installer contains no bundled product branding or wallpaper. App name comes from the signed target's display name, with its bundle ID as fallback. The page shows platform-specific versions, build, size, date, notes, history and recorded request counts. Dates are localized client-side and counts refresh while the page is visible. Its no-JavaScript HTML remains usable. A single release owner should publish each app site. Publisher rechecks the live release immediately before deployment and refuses source/artifact changes to an existing build.
+
+
+For a site refresh, publish the existing verified packaging receipt to the same origin. You can pass `--history FILE` to import earlier public release records in the kit's metadata format (an array or an object containing `releases`). Use the historical build, date, bundle IDs, version and verified artifact identities. The publisher preserves existing counts and rejects conflicting or newer entries. Use `--notes FILE` for reviewed notes or `--source-tree APP` to derive first-parent Git change titles from the last published source. A same-build refresh preserves the live date and notes. Administrative release registration can edit historical notes separately.
+
+Publication checks the live page actions, OTA manifest identity, HEAD download redirects, immutable binaries and Sparkle feed. An automated redirect check issues HEAD so it does not increment a tester's download count. The deployment and release history are separate services. Serialize production publishes per origin and keep the original receipt until both are verified.
+
+## Compatibility and provenance gates
+
+A Mac-only release can later add an iOS product with its own bundle identifier. Once a platform is published, subsequent releases must carry that platform with its established bundle identifier. Keep both identities in `APP_BUNDLE_IDS`. Existing Sparkle public keys remain stable through ordinary releases. A key migration needs a separately verified update path.
+
+Publisher writes compact `release.json` and enforces the iOS update client's 16 KiB limit before deployment. Shorten release notes if the metadata exceeds that bound. The service validates actual calendar dates, boolean platform flags and artifact sizes up to 1 GiB. Legacy entries without an `ios` field normalize to `ios: true`, preserving their recorded counts. Mac-only primary metadata must match its Mac ZIP identity.
+
+The standard shared appcast supports arm64 and universal Mac updates. An Intel-only updater package needs a separately verified architecture-specific feed strategy. Sparkle documents an `arm64` hardware requirement, which the shared feed emits for arm64-only updates. See [Sparkle hardware requirements](https://sparkle-project.org/documentation/api-reference/Classes/SUAppcastItem.html). Intel-only applications without Sparkle remain available through manual ZIP installation.
+
+Private symbol paths are accepted only with packaging provenance. `symbols_sha256` must match the bounded dSYM ZIP. Each `symbol_maps_manifest` entry binds one UUID filename to its hash and byte size, and the directory must contain exactly the declared map set. Publisher checks these before deployment and again before uploading. Preserve the packager's receipt and original symbols through recovery.

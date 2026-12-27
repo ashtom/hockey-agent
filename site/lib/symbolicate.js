@@ -10,7 +10,7 @@ export const MAP_PATH = /^symbolmaps\/[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-
 export const mapPath = (uuid) => `symbolmaps/${uuid}.json.gz`;
 // Binaries this app ships. Others are never looked up, so a report full of system frames
 // costs no storage reads.
-const OWN_BINARY = { test: name => (process.env.APP_BINARY_NAMES || '').split(',').includes(name) };
+const OWN_BINARY = { test: name => (process.env.APP_BINARY_NAMES || '').split(',').filter(Boolean).includes(name) };
 const KINDS = ['crashDiagnostics', 'hangDiagnostics', 'cpuExceptionDiagnostics', 'diskWriteExceptionDiagnostics', 'appLaunchDiagnostics'];
 const MAXIMUM_MAP_BYTES = 512 * 1024 * 1024;
 const MAXIMUM_BINARIES = 4;

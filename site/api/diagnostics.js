@@ -22,7 +22,7 @@ export function reportBuild(report) {
     const meta = entry?.diagnosticMetaData;
     if (!Array.isArray(entry?.callStackTree?.callStacks)) return null;
     if (!meta || typeof meta !== 'object' || typeof meta.appBuildVersion !== 'string' || !BUILD.test(meta.appBuildVersion)) return null;
-    if (meta.bundleIdentifier !== undefined && !(process.env.APP_BUNDLE_IDS || process.env.APP_BUNDLE_ID || '').split(',').includes(meta.bundleIdentifier)) return null;
+    if (meta.bundleIdentifier !== undefined && !(process.env.APP_BUNDLE_IDS || process.env.APP_BUNDLE_ID || '').split(',').filter(Boolean).includes(meta.bundleIdentifier)) return null;
     if (build !== null && build !== meta.appBuildVersion) return null;
     build = meta.appBuildVersion;
   }

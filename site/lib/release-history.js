@@ -12,15 +12,21 @@ const metadataKeys = ['bundle_identifier', 'version', 'build_number', 'minimum_o
 const identityKeys = metadataKeys.filter(key => !['source_commit', 'notes'].includes(key));
 const versionPattern = /^\d{1,4}(?:\.\d{1,4}){0,2}$/;
 const timestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
-const timestamp = value => typeof value === 'string' && timestampPattern.test(value) && Number.isFinite(Date.parse(value));
+const timestamp = value => {
+  if (typeof value !== 'string' || !timestampPattern.test(value) || !Number.isFinite(Date.parse(value))) return false;
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return year > 0 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1];
+};
 
 function macMetadata(mac, release) {
   if (!mac || typeof mac !== 'object' || Array.isArray(mac)
-      || !(process.env.APP_BUNDLE_IDS || process.env.APP_BUNDLE_ID || '').split(',').includes(mac.bundle_identifier) || mac.build_number !== release.build_number
+      || !(process.env.APP_BUNDLE_IDS || process.env.APP_BUNDLE_ID || '').split(',').filter(Boolean).includes(mac.bundle_identifier) || mac.build_number !== release.build_number
       || typeof mac.version !== 'string' || !versionPattern.test(mac.version) || !release.source_commit || mac.source_commit !== release.source_commit
       || typeof mac.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(mac.sha256)
       || mac.zip !== `app-mac-${mac.sha256.slice(0, 16)}.zip`
-      || !Number.isSafeInteger(mac.size_bytes) || mac.size_bytes <= 0
+      || !Number.isSafeInteger(mac.size_bytes) || mac.size_bytes <= 0 || mac.size_bytes > 1073741824
       || typeof mac.minimum_os_version !== 'string' || !versionPattern.test(mac.minimum_os_version)
       || !Array.isArray(mac.architectures) || !mac.architectures.length
       || mac.architectures.some(arch => !['arm64', 'x86_64'].includes(arch))
@@ -42,19 +48,20 @@ function macMetadata(mac, release) {
   return { bundle_identifier: mac.bundle_identifier, version: mac.version, build_number: mac.build_number,
     source_commit: mac.source_commit, zip: mac.zip, sha256: mac.sha256, size_bytes: mac.size_bytes,
     minimum_os_version: mac.minimum_os_version, architectures: [...mac.architectures].sort(),
-    ...(sparkle ? { sparkle } : {}) };
+    ...(sparkle ? { sparkle, ...(typeof mac.feed_url === 'string' ? {feed_url:mac.feed_url} : {}) } : {}) };
 }
 
 export function releaseMetadata(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)
-      || !(process.env.APP_BUNDLE_IDS || process.env.APP_BUNDLE_ID || '').split(',').includes(value.bundle_identifier)
+      || !(process.env.APP_BUNDLE_IDS || process.env.APP_BUNDLE_ID || '').split(',').filter(Boolean).includes(value.bundle_identifier)
       || typeof value.build_number !== 'string' || !/^[1-9]\d{0,3}$/.test(value.build_number)
       || typeof value.version !== 'string' || !versionPattern.test(value.version)
       || typeof value.minimum_os_version !== 'string' || !versionPattern.test(value.minimum_os_version)
       || !timestamp(value.published_at)
-      || !Number.isSafeInteger(value.size_bytes) || value.size_bytes <= 0
+      || !Number.isSafeInteger(value.size_bytes) || value.size_bytes <= 0 || value.size_bytes > 1073741824
       || typeof value.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.sha256)
       || value.ipa !== (value.ios === false ? `app-mac-${value.sha256.slice(0, 16)}.zip` : `app-${value.sha256.slice(0, 16)}.ipa`)
+      || (value.ios !== undefined && typeof value.ios !== 'boolean')
       || value.manifest !== `manifest-${value.sha256.slice(0, 16)}.plist`
       || !(value.source_commit === null || typeof value.source_commit === 'string'
         && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value.source_commit))
@@ -62,8 +69,11 @@ export function releaseMetadata(value) {
       || value.notes.some(note => typeof note !== 'string' || !note.trim() || note.length > 2000)) {
     throw new ReleaseError(400, 'Release metadata is invalid.');
   }
-  const record = Object.fromEntries(metadataKeys.filter(key => key !== 'ios' || value.ios !== undefined).map(key => [key, value[key]]));
+  const record = Object.fromEntries(metadataKeys.map(key => [key, key === 'ios' ? value.ios !== false : value[key]]));
   if (Object.hasOwn(value, 'macos')) record.macos = macMetadata(value.macos, record);
+  if (!record.ios && (!record.macos || ['bundle_identifier','version','minimum_os_version','sha256','size_bytes'].some(key => record[key] !== record.macos[key]) || record.ipa !== record.macos.zip)) {
+    throw new ReleaseError(400, 'Mac-only primary metadata must match its Mac artifact.');
+  }
   return record;
 }
 

@@ -14,3 +14,16 @@ for (const duplicate of [false, true]) {
     assert.equal(await response.text(), fixture.responseUTF8);
   });
 }
+for (const kind of ['crashDiagnostics', 'hangDiagnostics', 'cpuExceptionDiagnostics', 'diskWriteExceptionDiagnostics', 'appLaunchDiagnostics']) {
+  test(`minimized native ${kind} accepted by actual handler`, async () => {
+    const report = JSON.parse(fixture.requestUTF8);
+    report[kind] = report.crashDiagnostics;
+    if (kind !== 'crashDiagnostics') delete report.crashDiagnostics;
+    const handler = createHandler(async () => {}, async () => true, async () => ['3'], async () => {}, async () => false);
+    const response = await handler(new Request('https://fixture.invalid/api/diagnostics', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report),
+    }));
+    assert.equal(response.status, 201);
+    assert.match((await response.json()).id, /^[a-f0-9]{64}$/);
+  });
+}

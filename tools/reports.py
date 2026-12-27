@@ -11,6 +11,8 @@ names a report's app frames from the build's symbol maps each time it is read.
 """
 import argparse
 import os
+from pathlib import Path
+from datetime import datetime, timezone
 import json
 import sys
 import urllib.error
@@ -89,12 +91,57 @@ def rendered(report):
     return lines
 
 
+def local_reports(directory, search=None):
+    """Read an exported diagnostics directory. Never send local files to the service."""
+    if not directory.is_dir():
+        raise ValueError("Choose the directory containing the exported MetricKit JSON files.")
+    reports = []
+    for path in directory.rglob("*.json"):
+        if path.is_symlink() or not path.is_file():
+            continue
+        try:
+            value = json.loads(path.read_bytes())
+        except (OSError, ValueError, RecursionError):
+            print(f"Unreadable local JSON file: {text(path.name)}", file=sys.stderr)
+            continue
+        if not isinstance(value, dict) or not any(kind in value for kind in KINDS):
+            continue
+        lines = rendered(value)
+        label = text(path.relative_to(directory))
+        if search and search.casefold() not in (" ".join([label, *lines])).casefold():
+            continue
+        try:
+            date = datetime.fromisoformat(value.get("timeStampEnd", "").replace("Z", "+00:00"))
+            timestamp = date.replace(tzinfo=date.tzinfo or timezone.utc).timestamp()
+        except (AttributeError, ValueError, OSError, OverflowError):
+            timestamp = float("-inf")
+        reports.append((timestamp, label, value, lines))
+    return sorted(reports, key=lambda report: (report[0], report[1]), reverse=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("build", nargs="?")
     parser.add_argument("report", nargs="?", help="A report id, or any unique start of one")
     parser.add_argument("--json", action="store_true", help="Print the site's answer as JSON")
+    parser.add_argument("--local", type=Path, help="Read a local export offline, newest first")
+    parser.add_argument("--grep", help="Filter local reports by filename, diagnostic kind, fact or frame")
     args = parser.parse_args()
+    if args.local:
+        if args.build or args.report:
+            parser.error("Use --local with an export directory instead of server build and report IDs.")
+        records = local_reports(args.local, args.grep)
+        if args.json:
+            print(json.dumps([record for _, _, record, _ in records], indent=2))
+        elif records:
+            for _, label, _, lines in records:
+                print(label)
+                print("\n".join(lines))
+        else:
+            print("No matching local diagnostic reports.")
+        return
+    if args.grep:
+        parser.error("--grep requires --local")
     origin = os.environ["OTA_INSTALL_ORIGIN"].rstrip("/")
     token = os.environ["OTA_BUILD_TOKEN"]
     if not args.build:

@@ -19,7 +19,8 @@ def main():
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--deploy', action='store_true', help='Deploy empty site before initialization')
     args = parser.parse_args()
-    if not args.origin.startswith('https://') or not 0 <= args.seed < 9999:
+    origin=urllib.parse.urlsplit(args.origin)
+    if origin.scheme!='https' or not origin.netloc or origin.username or origin.password or origin.path not in ('','/') or origin.query or origin.fragment or not 0 <= args.seed < 9999:
         parser.error('HTTPS origin and seed 0..9998 required')
     token = os.environ['OTA_BUILD_TOKEN']
     if args.deploy:

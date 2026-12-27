@@ -3,10 +3,13 @@ import importlib.util
 import json
 from pathlib import Path
 import plistlib
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 spec = importlib.util.spec_from_file_location('packager', Path(__file__).with_name('package.py'))
 module = importlib.util.module_from_spec(spec)
@@ -60,6 +63,20 @@ class PackagingTests(unittest.TestCase):
         with patch.object(module, 'app_info', return_value=info), patch.object(module.subprocess, 'check_output', return_value='i386'):
             with self.assertRaises(ValueError):
                 module.verify_mac(Path('/fixture/App.app'), Path('/logs'), info, lambda command, log: None)
+
+    def test_source_stamp_plan_and_migration_keys(self):
+        target = {'id': 'ios', 'platform': 'ios', 'scheme': 'App'}
+        config = {'project': 'App.xcodeproj', 'source_commit_key': 'BetaSourceCommit', 'targets': [target]}
+        planned = module.plan(config, Path('/source'), Path('/artifacts'), '12', 'a' * 40)
+        self.assertIn('BETA_SOURCE_COMMIT=' + 'a' * 40, planned['targets'][0]['archive_command'])
+        self.assertTrue(module.verify_source({'BetaSourceCommit': 'a' * 40}, config, target, 'a' * 40))
+        for info in [{}, {'BetaSourceCommit': 'b' * 40}]:
+            with self.assertRaises(ValueError):
+                module.verify_source(info, config, target, 'a' * 40)
+        config['legacy_source_commit_keys'] = ['LegacySourceCommit']
+        self.assertTrue(module.verify_source({'LegacySourceCommit': 'a' * 40}, config, target, 'a' * 40))
+        with self.assertRaises(ValueError):
+            module.verify_source({'LegacySourceCommit': 'a' * 40, 'BetaSourceCommit': 'b' * 40}, config, target, 'a' * 40)
 
     def test_unsigned_fixture_packages_identity_and_receipt(self):
         with tempfile.TemporaryDirectory() as temporary:

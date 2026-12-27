@@ -10,7 +10,7 @@ import { createHandler as downloadHandler } from '../api/download.js';
 const now = '2026-11-28T10:00:00.000Z';
 const clock = () => new Date(now), noWait = async () => {};
 function release(build = '34', hash = 'a'.repeat(64)) {
-  return { bundle_identifier: 'com.example.app', version: '0.1.0', build_number: build,
+  return { ios:true, bundle_identifier: 'com.example.app', version: '0.1.0', build_number: build,
     minimum_os_version: '26.0', published_at: '2026-11-28T09:00:00+00:00',
     sha256: hash, ipa: `app-${hash.slice(0, 16)}.ipa`, manifest: `manifest-${hash.slice(0, 16)}.plist`,
     size_bytes: 54167096, source_commit: null, notes: ['Improved filters and search.'] };
@@ -231,4 +231,26 @@ test('invalid deployment metadata cannot be used as an open redirect', async () 
   const response = await invoke(handler, 'GET', { query: { build: '34' } });
   assert.equal(response.status, 400);
   assert.equal(response.headers.Location, undefined);
+});
+
+test('legacy ios defaults normalize without resetting persisted artifact identity', async () => {
+  const legacy=release();delete legacy.ios;
+  assert.equal(releaseMetadata(legacy).ios,true);
+  const store=storage({schema_version:1,releases:[{...legacy,download_count:7,download_tracking_started_at:now}]});
+  const result=await history(store).list({...legacy,ios:true});
+  assert.equal(result.releases[0].download_count,7);
+  for(const invalid of [null,'false',0])assert.throws(()=>releaseMetadata({...legacy,ios:invalid}));
+});
+test('different platform identities and Mac-only history validate independently', () => {
+  const previous=process.env.APP_BUNDLE_IDS;process.env.APP_BUNDLE_IDS='com.example.phone,com.example.mac';
+  try {
+    const mac={bundle_identifier:'com.example.mac',version:'9.0',build_number:'34',source_commit:'a'.repeat(40),sha256:'b'.repeat(64),zip:'app-mac-'+ 'b'.repeat(16)+'.zip',size_bytes:500,minimum_os_version:'14',architectures:['x86_64','arm64']};
+    const dual={...release(),bundle_identifier:'com.example.phone',source_commit:'a'.repeat(40),macos:mac};
+    assert.equal(releaseMetadata(dual).macos.version,'9.0');
+    const only={...dual,ios:false,bundle_identifier:mac.bundle_identifier,version:mac.version,minimum_os_version:mac.minimum_os_version,ipa:mac.zip,sha256:mac.sha256,manifest:'manifest-'+ 'b'.repeat(16)+'.plist',size_bytes:mac.size_bytes};
+    assert.equal(releaseMetadata(only).ios,false);
+    assert.equal(releaseMetadata(only).macos.bundle_identifier,'com.example.mac');
+    assert.throws(()=>releaseMetadata({...dual,published_at:'2026-02-31T10:00:00+00:00'}));
+    assert.throws(()=>releaseMetadata({...dual,size_bytes:1073741825}));
+  } finally {process.env.APP_BUNDLE_IDS=previous;}
 });

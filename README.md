@@ -1,7 +1,10 @@
 # Hockey Agent
 
-Distribute registered-device iPhone and iPad builds and notarized Mac builds from a Vercel install page. Collect opted-in MetricKit diagnostics, keep reports and debug symbols private, and review crash frames by build.
+Give [SETUP.md](SETUP.md) to a coding agent in the app you want to distribute. It guides the developer through Xcode discovery, signing, first installation, updates, crash collection, Vercel setup and release verification.
 
-**[Start with SETUP.md](SETUP.md).** Give that file to a coding agent in your app repository. It walks the agent and developer through Xcode discovery, signing, Vercel storage, crash collection, and the first verified release.
+- **iPhone and iPad** — Registered-device OTA installation, in-app update offers and manual update checks.
+- **Mac and Mac Catalyst** — Notarized ZIPs, first-launch move to Applications, signed Sparkle updates and cross-window restart protection.
+- **Release operations** — Shared build reservations, separate packaging and publication, retryable notarization, a Vercel installer with notes, history and download counts, private dSYMs and symbol maps.
+- **Diagnostics** — MetricKit crash, hang, CPU, disk write and launch reports, local export and private symbolicated reports by build.
 
-The kit supports native macOS and Mac Catalyst. Use an app-specific Vercel project and storage, and supply signing choices from your own Xcode setup. The Swift client can also be integrated independently of the packaging tools.
+The developer supplies the project, accounts, trusted update and signing identities, capabilities and Vercel destination. Start by identifying the platforms that app actually ships. [Feature coverage and acceptance checks](FEATURES.md)
