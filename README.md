@@ -1,6 +1,8 @@
 # Hockey Agent
 
-Give [SETUP.md](SETUP.md) to a coding agent in the app you want to distribute. It detects the app’s existing Xcode products first, shows the evidence and resolves ambiguous app families, then asks for one scope confirmation before guiding signing, first installation, updates, crash collection, Vercel setup and release verification.
+Copy this prompt into your coding agent in the app checkout.
+
+> Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app. Detect its existing platforms, confirm scope one question at a time, set up beta distribution and crash collection, and ship the first beta on Vercel.
 
 - **iPhone and iPad** — Registered-device OTA installation, in-app update offers and manual update checks.
 - **Mac and Mac Catalyst** — Notarized ZIPs, first-launch move to Applications, signed Sparkle updates and cross-window restart protection.

@@ -1,14 +1,8 @@
 # Set up beta distribution and crash collection
 
-Give this file to your coding agent in a checkout of the app you want to distribute. A suitable first prompt is **“Follow SETUP.md in Hockey Agent for this app. Detect this app’s existing platforms first, show me the evidence and proposed scope, then build and verify our first beta.”**
+Copy this prompt into your coding agent in the app checkout.
 
-## Golden path
-
-1. Inspect the Xcode project and the app’s existing release configuration.
-2. On first setup, show the detected products. If scope is still open, ask one question such as **“I found iOS and Mac Catalyst. Use both for this beta?”** Wait for the answer.
-3. Reuse the app’s signing setup and Vercel destination. Configure distribution, updates and crash collection for the selected products. When asked to ship and public distribution is authorized, publish, verify and return the install URL and build number.
-
-For later releases, “ship a new beta” uses the saved setup. Interrupt only for a decision or action that actually blocks the requested work.
+> Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app. Detect its existing platforms, confirm scope one question at a time, set up beta distribution and crash collection, and ship the first beta on Vercel.
 
 ## 1. Meet the developer in their app
 
