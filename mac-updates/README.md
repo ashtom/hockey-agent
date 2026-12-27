@@ -8,7 +8,7 @@ Integrate the [Applications installer](../mac-install/README.md) for your app ar
 
 ## 2. Add the updater to the Mac product
 
-Use the adopting app's project generator if it has one. The kit supports the same native plug-in for AppKit, SwiftUI macOS and Mac Catalyst. The kit's standard Mac install path requires macOS 13 or later. Review the app's supported OS versions with its developer before changing a deployment target.
+Use the adopting app's project generator if it has one. The kit supports the same native plug-in for AppKit, SwiftUI macOS and Mac Catalyst. The kit's standard Mac install path requires macOS 13 or later. Read the app's existing deployment targets first. If the selected integration would require raising one, show the affected devices and ask that compatibility decision on its own before changing it.
 
 1. Add the official Sparkle Swift package, pinned to 2.10.1 for this integration. Add a **macOS Bundle** target named `HockeyUpdater` to the project. Give it a unique identifier derived from the app's Mac bundle identifier and the same developer team. Include only [HockeyUpdaterHost.swift](AppKit/HockeyUpdaterHost.swift) in this target, link the Sparkle product, and ensure the framework is embedded in the bundle exactly once.
 2. Set `NSPrincipalClass` to `HockeyUpdaterHost`, `SKIP_INSTALL = YES` and `LD_RUNPATH_SEARCH_PATHS = $(inherited) @loader_path/../Frameworks` on the bundle. Configure its hardened runtime, signing and deployment target to match the distributed Mac app.
@@ -48,14 +48,14 @@ targets:
 
 ## 3. Configure the feed and keys
 
-Ask whether the app already ships Sparkle. Preserve its trusted public key, Keychain account, feed URL and signing lineage for its installed base. Moving an existing feed or rotating a signing key requires a migration release that existing installations can authenticate. Verify the migration from a previously shipped build. For a new app, have the developer choose its Keychain account alias. Locate `bin/generate_keys` and `bin/sign_update` in the matching official Sparkle distribution. Run the following on the authorized signing Mac. The private key belongs in its Keychain and the developer's backup process. [Sparkle setup and key management](https://sparkle-project.org/documentation/)
+Inspect the app's dependencies, Info.plist, previous signed releases and existing release configuration to determine whether it already ships Sparkle. Preserve its trusted public key, Keychain account, feed URL and signing lineage for its installed base. Ask about an existing installation only when those sources leave its identity or update path unresolved. Moving an existing feed or rotating a signing key requires a migration release that existing installations can authenticate. Verify the migration from a previously shipped build. For a new integration, reuse an established signing alias when configured, otherwise use Sparkle's default account alias. If multiple existing identities leave the correct alias ambiguous, present that single choice with the supporting evidence. Locate `bin/generate_keys` and `bin/sign_update` in the matching official Sparkle distribution. Run the following on the authorized signing Mac. The private key belongs in its Keychain and the developer's backup process. [Sparkle setup and key management](https://sparkle-project.org/documentation/)
 
 ```sh
 "$SPARKLE_BIN/generate_keys" --account "$SPARKLE_ACCOUNT"
 "$SPARKLE_BIN/generate_keys" --account "$SPARKLE_ACCOUNT" -p
 ```
 
-In the **main Mac application's** Info.plist, set the following values for the direct distribution build. Expand and inspect these fields in the exported app. The stable origin is the developer's Vercel production origin.
+In the **main Mac application's** Info.plist, set the following values for the direct distribution build. Expand and inspect these fields in the exported app. Reuse the production origin already recorded for the selected app family. If it is missing, resolve that hosting destination before setting the feed.
 
 | Key | Value |
 |---|---|
@@ -67,7 +67,7 @@ In the **main Mac application's** Info.plist, set the following values for the d
 
 For a sandboxed Mac app, enable `SUEnableInstallerLauncherService` and add the two bundle-ID-scoped Mach lookup exceptions specified by Sparkle. Enable the downloader service when the app lacks outgoing network access. Apply the entitlements to the signed Mac product. The package and crash upload paths need their own appropriate permissions. [Sparkle sandbox configuration](https://sparkle-project.org/documentation/sandboxing/)
 
-Set top-level `install_origin` in the local packaging config. Under the Mac target add `"sparkle": {"sign_update": "<path to official executable>", "keychain_account": "<developer-chosen alias>", "public_ed_key": "<public key>"}`. Keep this target configuration in place on subsequent builds. The packager signs the final stapled ZIP, checks it with the key embedded in the app, and records the signature and feed URL. The publisher verifies it again and serves the matching appcast. [Packaging details](../tools/PACKAGING.md)
+Set top-level `install_origin` in the local packaging config. Under the Mac target add `"sparkle": {"sign_update": "<path to official executable>", "keychain_account": "<confirmed or default alias>", "public_ed_key": "<public key>"}`. Keep this target configuration in place on subsequent builds. The packager signs the final stapled ZIP, checks it with the key embedded in the app, and records the signature and feed URL. The publisher verifies it again and serves the matching appcast. [Packaging details](../tools/PACKAGING.md)
 
 ## 4. Wire foreground checks, the menu and safe restarts
 
