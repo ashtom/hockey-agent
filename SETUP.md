@@ -1,6 +1,6 @@
 # Set up beta distribution and crash collection
 
-Give this file to your coding agent in a checkout of the app you want to distribute. A suitable first prompt is **“Follow SETUP.md in Hockey Agent for this app. Walk me through the decisions, then build and verify our first beta.”**
+Give this file to your coding agent in a checkout of the app you want to distribute. A suitable first prompt is **“Follow SETUP.md in Hockey Agent for this app. Detect this app’s existing platforms first, show me the evidence and proposed scope, then build and verify our first beta.”**
 
 ## 1. Meet the developer in their app
 
@@ -13,21 +13,28 @@ KIT=/path/to/hockey-agent
 APP=/path/to/the/app
 ```
 
-Ask which products to distribute: iPhone/iPad, Mac, or both. For Mac, establish whether this is a native macOS scheme or the iOS app built with Mac Catalyst. One Vercel project serves one app family. Explain the two installation experiences: registered iPhones and iPads install from Safari, and Mac testers download a signed, notarized app in a ZIP. The distribution origin is a public HTTPS site. Anyone with the URL can fetch the published binaries. Confirm that this audience is appropriate before publishing.
+Start with the existing app checkout and read its build and release instructions. Detect its configured products in step 2 before asking for platform scope. Keep this discovery read-only. One Vercel project serves one selected app family. Registered iPhones and iPads install from Safari; Mac testers download a signed, notarized ZIP. The distribution origin is public HTTPS, and anyone with its URL can fetch the published binaries. Explain that audience when presenting the proposed scope and confirm it before publication.
 
 ## 2. Discover targets and signing settings
 
 Use a Mac with full Xcode, Python 3.11+, Git, and the Node version required by `site/package.json`. Check `xcodebuild -version`, `xcrun --find notarytool`, `python3 --version` and `node --version`. If Command Line Tools is selected, set `DEVELOPER_DIR` to the developer's Xcode installation for this shell. Respect the project's dependency manager and pinned SDK.
 
 ```sh
-python3 "$KIT/tools/discover.py" "$APP"
+python3 "$KIT/tools/discover.py" "$APP" --detect-platforms
 ```
 
-Select the workspace if that is how the app normally builds. Pass its path, or the chosen project path, to the helper again to list shared schemes. For each intended product, inspect its **actual Release settings**. Adapt this example to the chosen container and scheme:
+Start with `classification` (iOS only, Mac only, both, no shipping app, or unknown) and `detected_platforms` (`ios`, native `macos`, or `catalyst`). Check the app targets, bundle IDs, schemes and archive configurations in `containers[].schemes[]` against the project's release instructions. An iPhone/iPad app available on Apple silicon through “Designed for iPad” still uses iOS delivery. The report lists that compatibility separately.
+
+Present a short recommendation and ask once. For example, **“I found an iOS app and a Mac Catalyst build in the Journal scheme. Set up beta distribution for both, or change the scope?”** For a Mac-only project, offer to proceed with Mac or expand to iOS. Use the same pattern for iOS-only. Create or enable another platform only when the developer chooses to expand.
+
+When detection is incomplete, inspect the cited project, generator and scheme files and rerun the relevant read-only checks. Describe the remaining uncertainty and ask the smallest concrete question needed to resolve it. For multiple app families, show the candidates with their bundle IDs and schemes and ask which app family to configure first. Finish that selection before creating a Vercel project or a release configuration. Distinguish shared frameworks, test hosts and extensions from distributable applications. A signing-team choice can be resolved later during signing setup.
+
+Use the confirmed selection for every following step. Add update, diagnostics, installation, signing and publication integration only to products recorded in that selection and `beta.local.json`. Platform-specific sections apply only when the corresponding product was selected. Discovery itself creates no targets or platform scaffolding.
+
+After confirmation, use the workspace or project and archive configuration identified for each selected product. Set `ARCHIVE_CONFIG` to its scheme's Archive configuration (often `Release`). Inspect signing for that product:
 
 ```sh
-python3 "$KIT/tools/discover.py" "$CONTAINER"
-python3 "$KIT/tools/discover.py" "$CONTAINER" --scheme "$SCHEME" --platform ios
+python3 "$KIT/tools/discover.py" "$CONTAINER" --scheme "$SCHEME" --platform ios --configuration "$ARCHIVE_CONFIG"
 ```
 
 Use `macos` or `catalyst` for the other destinations. Review effective app and extension bundle IDs, version/build, team, signing style, entitlements and Info.plist settings. Inspect embedded targets and archive configuration in the shared scheme, even if an extension is absent from the scheme's build-settings listing. For generated projects, make any lasting change in the generator's source. Ask the developer to choose when there are multiple viable schemes or teams. If the team is missing, have them select it in Xcode's **Signing & Capabilities** for their targets and rerun discovery.
@@ -38,7 +45,7 @@ Use `macos` or `catalyst` for the other destinations. Review effective app and e
 
 ## 3. Create an app-specific local configuration
 
-Write `beta.local.json` in the adopting app, with project paths relative to that file. Ignore it, generated artifacts, private export plists, and any local secret files in **the adopting app's** Git configuration. Replace every example value below with a value discovered or chosen above. Keep only the platforms requested.
+Write `beta.local.json` in the adopting app, with project paths relative to that file. Ignore it, generated artifacts, private export plists, and any local secret files in **the adopting app's** Git configuration. Replace every example value below with a value discovered or chosen above. Populate `targets` with the confirmed products and set each target’s `configuration` if its archive configuration differs from `Release`. The two-target example below illustrates a family that already contains separate iOS and native Mac products; use the detected paths, schemes and platform values for this app.
 
 ```json
 {
@@ -51,7 +58,7 @@ Write `beta.local.json` in the adopting app, with project paths relative to that
 }
 ```
 
-Use `workspace` in place of `project` for a workspace. A target can specify its own project or workspace. For Catalyst, use `"platform": "catalyst"` and the scheme that supports that destination. If manual signing is already configured, set the target's `export_options` to its developer-supplied plist path. Enable `allow_provisioning_updates` only if the developer wants Xcode to manage provisioning during this release. Ensure each bundle uses the reserved build setting for its bundle version. For each new adopting app target add the string Info.plist key `BetaSourceCommit` with value `$(BETA_SOURCE_COMMIT)`, and set the target’s `source_commit_key` to `BetaSourceCommit`. The packager verifies that the final signed bytes carry the requested Git SHA. Discover existing signed provenance keys on previously shipped apps and configure their actual names. Preserve existing bundle identifiers and production entitlements.
+Use `workspace` in place of `project` for a workspace. A target can specify its own project or workspace. For Catalyst, use `"platform": "catalyst"` and the scheme that supports that destination. If manual signing is already configured, set the target's `export_options` to its developer-supplied plist path. Enable `allow_provisioning_updates` only if the developer wants Xcode to manage provisioning during this release. Ensure each bundle uses the reserved build setting for its bundle version. For each configured adopting app target add the string Info.plist key `BetaSourceCommit` with value `$(BETA_SOURCE_COMMIT)`, and set the target’s `source_commit_key` to `BetaSourceCommit`. The packager verifies that the final signed bytes carry the requested Git SHA. Discover existing signed provenance keys on previously shipped apps and configure their actual names. Preserve existing bundle identifiers and production entitlements.
 
 Run a plan against the app's Git commit before reserving a build. The number here is for planning only:
 
