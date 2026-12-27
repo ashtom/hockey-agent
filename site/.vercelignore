@@ -1,0 +1,11 @@
+node_modules
+test
+.env
+.env.*
+*.mobileprovision
+*.p12
+*.p8
+*.dSYM
+*.xcarchive
+README.md
+upload-symbols.js

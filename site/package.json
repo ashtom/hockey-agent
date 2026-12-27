@@ -1,0 +1,9 @@
+{
+  "name": "hockey-agent-site",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "26.x" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": { "@vercel/blob": "2.9.0" },
+  "overrides": { "zod": "4.6.6" }
+}

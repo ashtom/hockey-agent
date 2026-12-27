@@ -1,0 +1,5 @@
+{
+  "requestUTF8": "{\"crashDiagnostics\":[{\"callStackTree\":{\"callStacks\":[]},\"diagnosticMetaData\":{\"appBuildVersion\":\"3\",\"bundleIdentifier\":\"test.app\"}}],\"timeStampEnd\":\"2026-01-01T00:00:00Z\"}",
+  "status": 201,
+  "responseUTF8": "{\"id\":\"062f4fec5a5e531f5a8f870b0b3ea1b26f1f6e8493e11a8a553e1207f3c4fa7e\"}"
+}

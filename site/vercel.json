@@ -1,0 +1,41 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "installCommand": "npm ci --ignore-scripts",
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "lib/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/installer"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/api/installer"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*).plist",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/release.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
+}
