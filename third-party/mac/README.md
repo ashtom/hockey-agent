@@ -1,6 +1,6 @@
-# Mac component notices
+# Mac Component Notices
 
-These notices came from the releases listed below. The [source record](provenance.json) lists the revisions, source URLs and SHA-256 values. Sparkle’s source `LICENSE` matches the top-level license in its official 2.10.1 Swift Package Manager binary release byte for byte.
+These notices came from the releases listed below. The [source record](provenance.json) lists the revisions, source URLs, and SHA-256 values. Sparkle’s source `LICENSE` matches the top-level license in its official 2.10.1 Swift Package Manager binary release byte for byte.
 
 | Component | Integration | Text carried here |
 | --- | --- | --- |
@@ -17,6 +17,6 @@ The inspected framework contains its updater executable and Installer/Downloader
 
 The [inspected LetsMove README](https://github.com/pointum/LetsMove/blob/e00866b823fe503124d306332a2df8dcb3403ed6/README.md#license) declares public domain. The retained source header includes the Andy Kim / Maxim Ananov credits and the public-domain dedication. Carrying this header in app acknowledgments documents the dependency's origin. The integration does not introduce another license into upstream LetsMove. The kit's own wrapper code remains subject to the kit's license.
 
-Apple AppKit, Foundation, Security, Darwin, DiskArbitration and IOKit are system SDK/framework dependencies. They were not copied as third-party runtime libraries by this kit. This inventory covers the named Mac component snapshots; review additional dependencies when an adopting app adds them or changes upstream versions.
+Apple AppKit, Foundation, Security, Darwin, DiskArbitration, and IOKit are system SDK/framework dependencies. They were not copied as third-party runtime libraries by this kit. This inventory covers the named Mac component snapshots; review additional dependencies when an adopting app adds them or changes upstream versions.
 
 The revisions and release versions in the source record identify the exact notice texts inspected. Package declarations use compatible version requirements and the kit carries no package locks. Refresh these notice snapshots when upstream notices change.
