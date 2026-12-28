@@ -63,10 +63,10 @@ Add a publication object to the packaging config with origin, project and scope.
 | Optional `publication` field | Input and behavior |
 | --- | --- |
 | `notes` | UTF-8 file with one nonempty plain-text release note per line. Takes precedence over `source_tree`. |
-| `source_tree` | Git checkout directory used to derive first-parent commit summaries when `notes` is omitted. Uses the last published source as the baseline, or the current commit when no baseline is known. Divergent history requires a reviewed notes file. |
-| `history` | JSON file containing an array of complete public release records, or an object with a `releases` array, such as a trusted `/api/releases` export. Imported records are validated and merged with live history. Conflicting identities or newer builds are rejected. |
+| `source_tree` | Git checkout directory for first-parent commit summaries when `notes` is omitted. With `--deploy`, the live release supplies the source baseline when available. Local preview and `--prepare-only` derive notes from the selected release commit only. Divergent history requires a reviewed notes file. |
+| `history` | JSON file containing an array of complete public release records, or an object with a `releases` array, such as a trusted `/api/releases` export. Local preparation uses imported records. With `--deploy`, they are merged with the live catalog. Conflicting identities or newer builds are rejected. |
 
-These paths, along with artwork paths, resolve relative to the config file. Existing published notes and date are preserved when retrying the same artifact.
+These paths, along with artwork paths, resolve relative to the config file. Only `--deploy` fetches the live release and catalog. It preserves the live notes and date when the same build’s source and artifact identity match. Local preparation uses its supplied or generated notes and a new preparation date.
 
 ```json
 {
@@ -151,7 +151,7 @@ python3 tools/publish.py --result artifacts/imported-12/result.json --origin htt
 
 `--reservation` optionally cross-checks the source and build against an existing reservation. Import creates a verification receipt without archiving, reserving, signing app code, submitting notarization or deploying.
 
-iOS-only, Mac-only and paired imports are supported. Retain the original notes, history, publication date and reservation. Inspect the prepared site before adding `--deploy`. An identical already-published artifact keeps its notes and date; changed bytes for an existing build and replacement of a newer live build are refused.
+iOS-only, Mac-only and paired imports are supported. Retain the original notes, history, publication date and reservation. Inspect the prepared site before adding `--deploy`. With `--deploy`, a matching live build keeps its notes and date. Changed bytes for that build and replacement of a newer live build are refused.
 
 ## Signed source provenance
 

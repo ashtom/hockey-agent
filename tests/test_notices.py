@@ -62,8 +62,19 @@ class ThirdPartyNoticeTests(unittest.TestCase):
                 self.assertNotIn('..', relative.parts)
                 self.assertEqual(digest(mac / relative), notice['sha256'])
                 self.assertEqual(len(relative.parts), 2)
-        self.assertEqual({notice['file'] for notice in provenance['files']},
-                         {path.relative_to(mac).as_posix() for path in mac.rglob('*.txt')})
+        mac_files = {entry['file'] for entry in provenance['files']}
+        self.assertEqual(mac_files, {path.relative_to(mac).as_posix() for path in mac.rglob('*.txt')})
+
+        for notice in provenance['sparkle']['included_notices']:
+            with self.subTest(included_notice=notice['component']):
+                self.assertIn(notice['file'], mac_files)
+                lines = (mac / notice['file']).read_bytes().splitlines(keepends=True)
+                start, end = notice['lines']['start'], notice['lines']['end']
+                self.assertGreaterEqual(start, 1)
+                self.assertLessEqual(start, end)
+                self.assertLessEqual(end, len(lines))
+                self.assertEqual(hashlib.sha256(b''.join(lines[start - 1:end])).hexdigest(),
+                                 notice['sha256'])
 
     def test_regeneration_observes_changed_versions_and_missing_notices(self):
         generator = notice_generator()

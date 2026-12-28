@@ -9,7 +9,12 @@
         "component": "Orson Peters Ed25519",
         "upstream": "https://github.com/sparkle-project/Sparkle/blob/ab7d71291238df6e0492143b120c9b696a35f603/Vendor/ed25519-sparkle/license.txt",
         "selection": "complete standalone notice included verbatim in Sparkle/LICENSE.txt",
-        "sha256": "f68d76b9c1c2271422e55134ea94cf71f2ac3fc3ed6a7ec6b83a1a0538753214"
+        "sha256": "f68d76b9c1c2271422e55134ea94cf71f2ac3fc3ed6a7ec6b83a1a0538753214",
+        "file": "Sparkle/LICENSE.txt",
+        "lines": {
+          "start": 90,
+          "end": 105
+        }
       }
     ]
   },
