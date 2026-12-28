@@ -148,7 +148,7 @@ def regenerate(site, output):
         now = datetime.datetime.now(datetime.timezone.utc).isoformat()
         snapshot = {'schema_version': 2, 'snapshot_at': now, 'scope': 'notice snapshot of actual installed downstream site packages; versions are informational', 'packages': records}
         (staging / 'inventory.json').write_text(json.dumps(snapshot, indent=2) + '\n')
-        (staging / 'PACKAGES.md').write_text('# Installed package notice snapshot\n\nCaptured ' + now + '. Regenerate after installing or updating dependencies.\n\n| Package | Observed version | Declared license | Copied notices |\n| --- | --- | --- | --- |\n' + '\n'.join(rows) + '\n')
+        (staging / 'PACKAGES.md').write_text('# Installed Package Notice Snapshot\n\nCaptured ' + now + '. Regenerate after installing or updating dependencies.\n\n| Package | Observed version | Declared license | Copied notices |\n| --- | --- | --- | --- |\n' + '\n'.join(rows) + '\n')
         commit_snapshot(staging, output)
         return snapshot
     except SnapshotRecoveryError:

@@ -1,4 +1,4 @@
-# Installed package notice snapshot
+# Installed Package Notice Snapshot
 
 Captured 2026-12-27T23:38:35.146702+00:00. Regenerate after installing or updating dependencies.
 
