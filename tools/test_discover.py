@@ -110,7 +110,7 @@ class DiscoveryTests(unittest.TestCase):
         report=self.run_detection({'ios'},{'ios':[settings('ios')]})
         self.assertNotEqual(self.platform(report,'ios')['status'],'supported')
 
-    def test_missing_archive_action_and_destination_failure_are_unknown(self):
+    def test_missing_archive_action_is_unknown(self):
         path=self.project/'xcshareddata/xcschemes/App.xcscheme'
         path.write_text('<Scheme/>')
         report=self.run_detection({'ios'},{'ios':[settings('ios')]})

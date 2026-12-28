@@ -30,7 +30,7 @@ final class DiagnosticsTests: XCTestCase {
         try await disabled.ingestMetricKit(report)
         let count = try await disabled.pendingReportCount(); XCTAssertEqual(count, 0)
     }
-    func testQueueDeduplicatesAndReceiptRemoves() async throws {
+    func testQueueDeduplicatesAndReceiptFinishesDelivery() async throws {
         let receiver = Receiver(); let client = try client(receiver); try await client.setConsent(true)
         try await client.ingestMetricKit(report); try await client.ingestMetricKit(report)
         let queued = try await client.pendingReportCount(); XCTAssertEqual(queued, 1)
@@ -45,7 +45,7 @@ final class DiagnosticsTests: XCTestCase {
         let queued = try await client.pendingReportCount(); XCTAssertEqual(queued, 1)
         try await client.setConsent(false); let removed = try await client.pendingReportCount(); XCTAssertEqual(removed, 0)
     }
-    func testPermanentRejectionIsRemoved() async throws {
+    func testPermanentRejectionIsTerminal() async throws {
         let receiver = Receiver(); await receiver.setStatus(403); let client = try client(receiver)
         try await client.setConsent(true); try await client.ingestMetricKit(report); await client.flush()
         let count = try await client.pendingReportCount(); XCTAssertEqual(count, 0)

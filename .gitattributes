@@ -1,4 +1,3 @@
 # Keep upstream notice bytes identical across checkouts.
 third-party/site/licenses/** -text -whitespace
-third-party/mac/*.txt -text -whitespace
-third-party/mac/LetsMove-README.md -text -whitespace
+third-party/mac/**/*.txt -text -whitespace

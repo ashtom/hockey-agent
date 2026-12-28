@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { get } from '@vercel/blob';
 
-// Names the frames of a diagnostic report from the symbol maps `scripts/build-symbol-map.py`
+// Names the frames of a diagnostic report from the symbol maps `tools/build-symbol-map.py`
 // writes for each published build. Only the app's own binaries have maps: frames in system
 // libraries keep their binary name and address.
 export const MAP_VERSION = 1;

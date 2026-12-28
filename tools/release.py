@@ -37,11 +37,11 @@ def release(config, root, source, directory, *, dry_run=False, resume=False, pre
     if config.get('install_origin', origin).rstrip('/') != origin:
         raise ValueError('Packaging install origin differs from publication origin')
     config = {**config, 'install_origin': origin}
-    package.plan(config, root, directory / 'packages', '1', source)
+    planned = package.plan(config, root, directory / 'packages', '1', source)
     if not prepare_only and not all(publication.get(key) for key in ['project', 'scope']):
         raise ValueError('Deployment requires publication project and scope')
     if dry_run:
-        return {'status': 'planned', 'reservation': {'origin': origin, 'source_commit': source}, 'packaging': package.plan(config, root, directory / 'packages', '1', source), 'publication': 'prepare-only' if prepare_only else 'deploy', 'build_number': 'reserved at execution'}
+        return {'status': 'planned', 'reservation': {'origin': origin, 'source_commit': source}, 'packaging': planned, 'publication': 'prepare-only' if prepare_only else 'deploy', 'build_number': 'reserved at execution'}
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / '.release.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

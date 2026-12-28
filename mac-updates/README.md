@@ -77,9 +77,22 @@ Create one `HockeyMacUpdates` at app scope. Implement the lifecycle callbacks ag
 - `prepare` walks all active windows, commits recoverable edits, finishes pending writes and waits for completion. Return an actionable reason when saving fails or a flow cannot be safely resumed. Make this callback idempotent.
 - `blocker` synchronously rechecks for unsaved documents, visible editors, destructive sheets, active operations or writes across all windows, including work begun after the first callback. Return nil when it is safe to quit.
 
-SwiftUI apps can use the provided [cross-window coordinator](Host/HockeyRestartProtection.swift). Apply `hockeyUpdateRestartProtection(unsaved:busy:)` to each editor, `hockeyUpdateRestartBarrier` to an editor with an asynchronous save check and `hockeyUpdateRestartSheet()` to dismissible sheets. The coordinator keeps covered editors registered and refuses new work or presentations that arrive during a flush. For AppKit, register a retained `HockeyRestartProtection.Editor` per open document and update its state from your document controller. The app supplies its own pending-work and durable-write implementations in place of the model methods below.
+SwiftUI apps can use the provided [cross-window coordinator](Host/HockeyRestartProtection.swift). Apply `hockeyUpdateRestartProtection(unsaved:busy:)` to each editor, `hockeyUpdateRestartBarrier` to an editor with an asynchronous save check and `hockeyUpdateRestartSheet()` to dismissible sheets. These modifiers are available only on macOS and Mac Catalyst. In a shared iOS/Catalyst target, guard each call with `#if os(macOS) || targetEnvironment(macCatalyst)`. For example, an editor’s shared body can apply protection as follows.
 
 ```swift
+var body: some View {
+    #if os(macOS) || targetEnvironment(macCatalyst)
+    editor.hockeyUpdateRestartProtection(unsaved: hasUnsavedChanges, busy: hasPendingWrites)
+    #else
+    editor
+    #endif
+}
+```
+
+The coordinator keeps covered editors registered and refuses new work or presentations that arrive during a flush. For AppKit, register a retained `HockeyRestartProtection.Editor` per open document and update its state from your document controller. The app supplies its own pending-work and durable-write implementations in place of the model methods below.
+
+```swift
+#if os(macOS) || targetEnvironment(macCatalyst)
 let safety = HockeyRestartProtection.shared
 let updates = HockeyMacUpdates(
     isBetaSession: { appModel.isDirectBetaLaunch },
@@ -87,9 +100,10 @@ let updates = HockeyMacUpdates(
     initialBlocker: { safety.initialBlocker() },
     blocker: { safety.finalBlocker(pendingWork: appModel.hasPendingWrites) }
 )
+#endif
 ```
 
-After the first active scene's installation check, call `updates.start()`. Connect a **Check for Updates…** menu item or Settings action to `updates.checkForUpdates()` for both AppKit and Catalyst. A false result should show a check-failed message and a link to the install site. Sparkle controls scheduled checks, release notes, download progress, installation consent and relaunch. The native host waits for modal teardown, rechecks the host's blocker and explains any refused restart. Keep the updater out of App Store builds.
+Guard updater declarations and calls in shared targets with the same platform condition. After the first active scene's installation check, call `updates.start()`. Connect a **Check for Updates…** menu item or Settings action to `updates.checkForUpdates()` for both AppKit and Catalyst. A false result should show a check-failed message and a link to the install site. Sparkle controls scheduled checks, release notes, download progress, installation consent and relaunch. The native host waits for modal teardown, rechecks the host's blocker and explains any refused restart. Keep the updater out of App Store builds.
 
 ## 5. Verify an upgrade
 
@@ -99,4 +113,4 @@ For an automated local smoke check, compile both Swift files in `Host/` and `Tes
 
 ## Dependency maintenance
 
-The example uses a compatible Sparkle 2.x requirement starting at 2.10.1. The resolver can select newer compatible releases. Preserve an adopting app’s established package requirements and update signing lineage. This kit carries no package lock or resolved-file requirement. Pair an upstream update with the matching official signer, bridge/restart tests and signed update acceptance while retaining key continuity. The [third-party notices](../THIRD_PARTY_NOTICES.md) record the sources of the included license texts; their historical versions do not fix the version selected by a consumer’s package manager.
+The example uses a compatible Sparkle 2.x requirement starting at 2.10.1. The resolver can select newer compatible releases. Preserve an adopting app’s established package requirements and update signing lineage. This kit carries no package lock or resolved-file requirement. Pair an upstream update with the matching official signer, bridge/restart tests and signed update acceptance while retaining key continuity. The [third-party notices](../README.md#license-and-dependencies) record the sources of the included license texts; their historical versions do not fix the version selected by a consumer’s package manager.

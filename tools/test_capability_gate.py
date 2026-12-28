@@ -6,7 +6,7 @@ from capability_gate import verify_cloudkit
 
 
 class CapabilityTests(unittest.TestCase):
-    def test_cloudkit_requires_exact_developer_confirmation(self):
+    def test_cloudkit_requires_production_profile_and_validates_optional_schema_receipt(self):
         entitlements = {'com.apple.developer.icloud-services': ['CloudKit'], 'com.apple.developer.icloud-container-identifiers': ['iCloud.example.fixture'], 'com.apple.developer.icloud-container-environment': 'Production'}
         with self.assertRaises(ValueError):
             verify_cloudkit(entitlements, None, 'a' * 40)

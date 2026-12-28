@@ -19,7 +19,7 @@ import urllib.request
 
 KIT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(KIT/'tools'))
-from sparkle_release import verify_signature
+from sparkle_release import validate_sparkle, verify_signature
 from installer_icons import prepare_icons
 from release_history import merge_older, notes_from_git, read_history
 from verify_installer import verify_links, verify_live
@@ -60,20 +60,8 @@ def appcast(metadata, origin):
     mac = metadata.get('macos', {})
     if 'sparkle' not in mac:
         return None
-    import base64
-    import re
     import xml.etree.ElementTree as ET
-    signature = mac['sparkle']
-    if not isinstance(signature, dict) or set(signature) != {'public_ed_key', 'ed_signature'}:
-        raise ValueError('Malformed Sparkle signature metadata')
-    for key, length in [('public_ed_key', 32), ('ed_signature', 64)]:
-        value = signature[key]
-        try:
-            raw = base64.b64decode(value, validate=True)
-            if len(raw) != length or base64.b64encode(raw).decode() != value:
-                raise ValueError('Invalid signature encoding')
-        except (ValueError, TypeError) as error:
-            raise ValueError('Malformed Sparkle '+key) from error
+    signature = validate_sparkle(mac['sparkle'])
     if not re.fullmatch(r'\d{1,4}(?:\.\d{1,4}){0,2}', mac['minimum_os_version']):
         raise ValueError('Invalid minimum macOS version')
     if mac.get('feed_url') != origin+'/appcast.xml':
@@ -310,7 +298,7 @@ def main():
             parser.error('--deploy requires --project and --scope')
         before=live_release(origin)
         if before and int(before['build_number'])>int(result['build_number']):
-            raise ValueError('Published build is equal or newer; preserve existing release instead')
+            raise ValueError('Published build is newer; preserve the current release')
     if args.source_tree and not args.notes:
         notes = notes_from_git(args.source_tree, result['source_commit'], before)
     verify_update_continuity(before,result)

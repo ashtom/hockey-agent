@@ -5,10 +5,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import plistlib
 import re
 import sys
-import zipfile
 
 from package import app_info, require, run, verify_ios, verify_mac, symbol_receipt, verify_source
 from mac_audit import audit

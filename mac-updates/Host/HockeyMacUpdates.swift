@@ -2,7 +2,7 @@
 import Foundation
 import Darwin
 
-/// Retain one instance for the app. Both callbacks run on the main actor.
+/// Retain one instance for the app. Lifecycle callbacks run on the main actor.
 @MainActor final class HockeyMacUpdates: NSObject {
     private let prepare: @MainActor () async -> String?
     private let initialBlocker: @MainActor () -> String?
