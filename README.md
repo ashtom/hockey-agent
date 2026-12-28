@@ -2,20 +2,28 @@
 
 HockeyAgent adds beta distribution and crash reporting to iPhone, iPad and Mac apps. Testers get a Vercel install page. Developers get private, symbolicated diagnostic reports.
 
-Run this prompt in your app checkout.
+## Quick start
 
-> Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app. Detect its existing platforms, confirm scope one question at a time, set up beta distribution and crash collection, and ship the first beta on Vercel.
+Open your app checkout in your coding agent and paste this prompt.
 
-- **iPhone and iPad** — Registered-device OTA installation, in-app update offers and manual update checks.
-- **Mac and Mac Catalyst** — Notarized ZIPs, first-launch move to Applications, signed Sparkle updates and cross-window restart protection.
-- **Release operations** — Shared build reservations, separate packaging and publication, retryable notarization, a Vercel installer with notes, history and download counts, private dSYMs and symbol maps.
-- **Diagnostics** — MetricKit crash, hang, CPU, disk write and launch reports, local export and private symbolicated reports by build.
+```text
+Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app.
+Detect its existing platforms, confirm scope one question at a time,
+set up beta distribution and crash collection, and ship the first beta on Vercel.
+```
 
-The agent reads your Xcode project, shows the platforms it found and asks you to confirm or change the selection. It reuses your signing settings and Vercel project where available. Later releases use the saved configuration. [Setup guide](SETUP.md) · [Feature checklist](FEATURES.md)
+The agent reads your Xcode project, shows the platforms it found and asks you to confirm or change the selection, one question at a time. It reuses your signing settings and Vercel project where available. Later releases use the saved configuration. [Setup guide](SETUP.md) · [Feature checklist](FEATURES.md)
+
+## What HockeyAgent sets up
+
+- **iPhone and iPad** — Testers install builds over the air on registered devices. Apps offer new builds and let testers check for updates.
+- **Mac and Mac Catalyst** — Testers download notarized ZIPs and can move the app to Applications on first launch. Signed Sparkle updates check for unsaved work across windows before restarting.
+- **Releases** — Reserve build numbers across platforms, package before publishing and retry notarization. The Vercel install page includes release notes, history and download counts. Debug symbols stay private.
+- **Diagnostics** — Collect MetricKit crash, hang, CPU, disk write and launch reports. Export reports locally and view private reports by build, with symbols resolved to source locations.
 
 ## License and dependencies
 
-Hockey Agent uses the [MIT License](LICENSE). Keep its copyright and license text with copied code and in the app’s distributed resources. Its distribution, diagnostics and release tooling grew out of the [Entire app](https://github.com/entireio/app).
+HockeyAgent uses the [MIT License](LICENSE). Keep its copyright and license text with copied code and in the app’s distributed resources. Its distribution, diagnostics and release tooling grew out of the [Entire app](https://github.com/entireio/app).
 
 | Project and inspected release | License and distribution notices |
 | --- | --- |

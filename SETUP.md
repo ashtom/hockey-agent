@@ -1,8 +1,12 @@
 # Set up beta distribution and crash collection
 
-Run this prompt in your app checkout.
+Open your app checkout in your coding agent and paste this prompt.
 
-> Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app. Detect its existing platforms, confirm scope one question at a time, set up beta distribution and crash collection, and ship the first beta on Vercel.
+```text
+Follow https://github.com/ashtom/hockey-agent/blob/main/SETUP.md for this app.
+Detect its existing platforms, confirm scope one question at a time,
+set up beta distribution and crash collection, and ship the first beta on Vercel.
+```
 
 ## Golden path
 
@@ -12,7 +16,7 @@ Ask **one question at a time**. Check the project and previous release records f
 
 ## 1. Locate the app and kit
 
-Use a local Hockey Agent checkout or clone it with `gh repo clone ashtom/hockey-agent`. If the developer linked a specific revision of this guide, use that revision. Set the two paths in your shell.
+Use a local HockeyAgent checkout or clone it with `gh repo clone ashtom/hockey-agent`. If the developer linked a specific revision of this guide, use that revision. Set the two paths in your shell.
 
 ```sh
 KIT=/path/to/hockey-agent
