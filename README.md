@@ -1,6 +1,6 @@
-# Hockey Agent
+# HockeyAgent
 
-Hockey Agent adds beta distribution and crash reporting to iPhone, iPad and Mac apps. Testers get a Vercel install page. Developers get private, symbolicated diagnostic reports.
+HockeyAgent adds beta distribution and crash reporting to iPhone, iPad and Mac apps. Testers get a Vercel install page. Developers get private, symbolicated diagnostic reports.
 
 Run this prompt in your app checkout.
 
