@@ -61,6 +61,9 @@ class ThirdPartyNoticeTests(unittest.TestCase):
                 self.assertFalse(relative.is_absolute())
                 self.assertNotIn('..', relative.parts)
                 self.assertEqual(digest(mac / relative), notice['sha256'])
+                self.assertEqual(len(relative.parts), 2)
+        self.assertEqual({notice['file'] for notice in provenance['files']},
+                         {path.relative_to(mac).as_posix() for path in mac.rglob('*.txt')})
 
     def test_regeneration_observes_changed_versions_and_missing_notices(self):
         generator = notice_generator()

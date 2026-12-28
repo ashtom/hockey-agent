@@ -54,4 +54,4 @@ The local report CLI supplied with the kit can read and search exported diagnost
 
 ## Toolchain and notices
 
-This package declares Swift tools 6.0 and its supported Apple platform minima in `Package.swift`. It adds no external Swift dependency. Keep the host application's SDK and resolved packages intact, validate with its selected toolchain, and carry the kit MIT notice into the distributed app's resources as described in [setup](../SETUP.md#carry-licenses-into-the-distributed-product). See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+This package declares Swift tools 6.0 and its supported Apple platform minima in `Package.swift`. It adds no external Swift dependency. Keep the host application's SDK and resolved packages intact, validate with its selected toolchain, and carry the kit MIT notice into the distributed app's resources as described in [setup](../SETUP.md#carry-licenses-into-the-distributed-product). See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../README.md#license-and-dependencies).

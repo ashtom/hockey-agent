@@ -60,6 +60,14 @@ The finished Mac ZIP is audited per architecture for its native macOS or Catalys
 
 Add a publication object to the packaging config with origin, project and scope. Optional notes and icon paths resolve relative to the config. The packaging install_origin must match publication.origin.
 
+| Optional `publication` field | Input and behavior |
+| --- | --- |
+| `notes` | UTF-8 file with one nonempty plain-text release note per line. Takes precedence over `source_tree`. |
+| `source_tree` | Git checkout directory used to derive first-parent commit summaries when `notes` is omitted. Uses the last published source as the baseline, or the current commit when no baseline is known. Divergent history requires a reviewed notes file. |
+| `history` | JSON file containing an array of complete public release records, or an object with a `releases` array, such as a trusted `/api/releases` export. Imported records are validated and merged with live history. Conflicting identities or newer builds are rejected. |
+
+These paths, along with artwork paths, resolve relative to the config file. Existing published notes and date are preserved when retrying the same artifact.
+
 ```json
 {
   "publication": {
@@ -159,4 +167,4 @@ Existing apps can use their own `source_commit_key` and `legacy_source_commit_ke
 
 ## Tool versions and provenance
 
-Packaging uses the selected Xcode/macOS toolchain and standard-library Python. Resolve the Vercel CLI and component dependencies normally, and record the versions actually used with the release. Follow [Dependencies and toolchains](DEPENDENCIES.md) for the corresponding validation checks. Retain the kit's [third-party notices](../THIRD_PARTY_NOTICES.md) and the app's existing dependency workflow.
+Packaging uses the selected Xcode/macOS toolchain and standard-library Python. Resolve the Vercel CLI and component dependencies normally, and record the versions actually used with the release. Follow [Dependencies and toolchains](DEPENDENCIES.md) for the corresponding validation checks. Retain the kit's [third-party notices](../README.md#license-and-dependencies) and the app's existing dependency workflow.

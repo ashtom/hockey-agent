@@ -96,6 +96,8 @@ Verify that the installer is empty and the counter matches the seed. If the temp
 
 ## 5. Integrate the app
 
+Integrate only the confirmed targets in `beta.local.json`, obtaining developer confirmation and updating the configuration before expanding that selection.
+
 - **Mac and Catalyst.** Reuse compatible Sparkle and move-to-Applications integrations and the existing update signing key. For a new integration, wire the first-launch move offer, native updater plug-in, scheduled and manual checks, signed feed and restart protection for unsaved work. Use the stable install origin and identify the installed build existing testers will upgrade from. [Mac setup, including Catalyst and sandbox handling](mac-updates/README.md)
 - **iOS and iPadOS.** Wire foreground update offers and a manual **Check for Updates** action to the same origin. Check current build, newer build, unsupported OS and failed network paths. [iOS update integration](ios-updates/README.md)
 - **Diagnostics on each selected platform.** Link the local `BetaDiagnostics` package from `native/` and retain its collector in the app lifecycle. Use a package path that resolves in CI. Configure `$ORIGIN/api/diagnostics`, the running bundle ID and a private Application Support directory. Explain collection and retention to testers, restore their sharing preference at launch, flush when active, and purge the queue on opt-out. Wire local report browsing and export. Keeping original MetricKit reports requires separate local consent and purge controls. Upload only minimized reports. Check the network-client entitlement on sandboxed Macs. [Native integration and consent handling](native/README.md)
@@ -104,7 +106,7 @@ Add applicable license texts to shipping targets before signing. Run the app’s
 
 ## 6. Reserve, package and publish
 
-In the `publication` object of `beta.local.json`, set `origin`, `project`, `scope` and the path to the release `notes`. Review the notes against the changes since the last published build. Update stale notes or draft new ones for this release. Reuse the app’s artwork for `icon`, `maskable_icon` and `pinned_tab_icon` where available. For Mac, set the same `install_origin` and configure the target’s `sparkle` signer. Check requirements for the app’s extensions, signing profiles and CloudKit containers. [Packaging and recovery](tools/PACKAGING.md)
+In the `publication` object of `beta.local.json`, set `origin`, `project` and `scope`. Set `notes` to a release notes file or use `source_tree` for Git-derived notes. Review the notes against the changes since the last published build. To import older releases, set `history`. [Publication configuration and recovery](tools/PACKAGING.md#complete-release-command) Reuse the app’s artwork for `icon`, `maskable_icon` and `pinned_tab_icon` where available. For Mac, set the same `install_origin` and configure the target’s `sparkle` signer. Check requirements for the app’s extensions, signing profiles and CloudKit containers.
 
 ```sh
 cd "$APP"
@@ -149,7 +151,7 @@ After a failed publication, read the live `/release.json`. Keep a newer live bui
 
 1. Compare the build, commit, version and artifact hashes in `$ORIGIN/release.json` with the packaging receipt. Open the public installer and check the selected platform links and release notes.
 2. **iOS:** On a registered device, install through Safari and read the running build number. Check foreground and manual update offers, the OS install prompt and website fallback.
-3. **Mac:** On a test Mac with Gatekeeper enabled, extract the ZIP, launch from Finder and exercise the Applications offer. Upgrade from N to N+1 with Sparkle. Check scheduled and manual updates, restart refusal while work is unsaved, and saved edits after relaunch.
+3. **Mac:** On a separate test Mac with Gatekeeper enabled, open the public installer in a browser, download its current Mac ZIP, extract it, then launch from Finder and exercise the Applications offer. Upgrade from N to N+1 with Sparkle. Check scheduled and manual updates, restart refusal while work is unsaved, and saved edits after relaunch.
 4. With a disposable opted-in beta, verify delivery of an OS-generated diagnostic and resolve a known app frame using the build’s symbols. Check opt-out too. Record fixture results separately from actual OS delivery, which can be delayed.
 5. Read private reports from the release machine with `OTA_BUILD_TOKEN` in its environment. Set `BUILD` to the published build number and use a unique report prefix from the listing.
 
@@ -173,4 +175,4 @@ Add the kit’s [MIT license](LICENSE) to the app’s resource phase as `HockeyA
 
 Check the exported IPA or Mac ZIP. Compare the notices in the shipping app with the source files. Look in `Contents/Resources` on Mac and at the app bundle root on iOS. If a notice is missing, fix the resource inputs, rebuild and sign again.
 
-Keep the kit license with copied site and tool sources. Refresh the [site notices](third-party/site/README.md) from the dependencies actually distributed. [Third-party projects and licenses](THIRD_PARTY_NOTICES.md) · [Dependency setup](tools/DEPENDENCIES.md)
+Keep the kit license with copied site and tool sources. Refresh the [site notices](third-party/site/README.md) from the dependencies actually distributed. [Third-party projects and licenses](README.md#license-and-dependencies) · [Dependency setup](tools/DEPENDENCIES.md)

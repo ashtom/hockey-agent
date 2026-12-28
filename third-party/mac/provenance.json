@@ -3,29 +3,28 @@
     "version": "2.10.1",
     "revision": "ab7d71291238df6e0492143b120c9b696a35f603",
     "spm_release_checksum": "4c2e48a3e50ebcc2c88a58a4c7264a1a99c3c31857ce754357afb9cdb323022a",
-    "source_and_binary_release_license_identical": true
+    "source_and_binary_release_license_identical": true,
+    "included_notices": [
+      {
+        "component": "Orson Peters Ed25519",
+        "upstream": "https://github.com/sparkle-project/Sparkle/blob/ab7d71291238df6e0492143b120c9b696a35f603/Vendor/ed25519-sparkle/license.txt",
+        "selection": "complete standalone notice included verbatim in Sparkle/LICENSE.txt",
+        "sha256": "f68d76b9c1c2271422e55134ea94cf71f2ac3fc3ed6a7ec6b83a1a0538753214"
+      }
+    ]
   },
   "letsmove": {
-    "revision": "e00866b823fe503124d306332a2df8dcb3403ed6"
+    "revision": "e00866b823fe503124d306332a2df8dcb3403ed6",
+    "readme": "https://github.com/pointum/LetsMove/blob/e00866b823fe503124d306332a2df8dcb3403ed6/README.md"
   },
   "files": [
     {
-      "file": "Sparkle-LICENSE.txt",
+      "file": "Sparkle/LICENSE.txt",
       "upstream": "https://github.com/sparkle-project/Sparkle/blob/ab7d71291238df6e0492143b120c9b696a35f603/LICENSE",
       "sha256": "389a4e4e9a32f059775b13a06e25a591445ba229d2838d26dd3e7c0c45127cfe"
     },
     {
-      "file": "Sparkle-ed25519-LICENSE.txt",
-      "upstream": "https://github.com/sparkle-project/Sparkle/blob/ab7d71291238df6e0492143b120c9b696a35f603/Vendor/ed25519-sparkle/license.txt",
-      "sha256": "f68d76b9c1c2271422e55134ea94cf71f2ac3fc3ed6a7ec6b83a1a0538753214"
-    },
-    {
-      "file": "LetsMove-README.md",
-      "upstream": "https://github.com/pointum/LetsMove/blob/e00866b823fe503124d306332a2df8dcb3403ed6/README.md",
-      "sha256": "bc4650f898043b0bcfafbbf7ea9681f248d857d95605767cdb8b7b389718dc03"
-    },
-    {
-      "file": "LetsMove-SOURCE-NOTICE.txt",
+      "file": "LetsMove/SOURCE-NOTICE.txt",
       "upstream": "https://github.com/pointum/LetsMove/blob/e00866b823fe503124d306332a2df8dcb3403ed6/Sources/LetsMove/LetsMove.swift",
       "selection": "verbatim source header before import AppKit",
       "sha256": "2f66542928d660a779b2808055c333a2668c5af6ceafed0feec33da3ab28ee01"

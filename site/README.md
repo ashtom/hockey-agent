@@ -57,4 +57,4 @@ Private symbol paths are accepted only with packaging provenance. `symbols_sha25
 
 ## Runtime and dependency resolution
 
-Use the Node runtime supported by `package.json`. Install with `npm install --ignore-scripts --package-lock=false`; the kit uses ordinary manifest resolution and invokes Vercel with `npx --yes vercel`. Run the site tests after dependency updates, including storage concurrency, private uploads, diagnostics, receipts and symbolication. Check the installed dependency notices when distributing site code. See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+Use the Node runtime supported by `package.json`. Install with `npm install --ignore-scripts --package-lock=false`; the kit uses ordinary manifest resolution and invokes Vercel with `npx --yes vercel`. Run the site tests after dependency updates, including storage concurrency, private uploads, diagnostics, receipts and symbolication. Check the installed dependency notices when distributing site code. See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../README.md#license-and-dependencies).

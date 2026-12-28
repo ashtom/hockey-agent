@@ -21,9 +21,14 @@ import SwiftUI
     var body: some View {
         NavigationView {
             Button("Check for Updates") {
-                updateCheck?.cancel()
-                updateCheck = Task { await updates.checkManually() }
+                guard updateCheck == nil else { return }
+                updateCheck = Task {
+                    defer { updateCheck = nil }
+                    guard !Task.isCancelled else { return }
+                    await updates.checkManually()
+                }
             }
+            .disabled(updateCheck != nil)
         }
         .modifier(BetaUpdatePrompt(controller: updates, appName: "Your App"))
         .onDisappear { updateCheck?.cancel() }
@@ -31,7 +36,7 @@ import SwiftUI
 }
 ```
 
-Initialize the repository with `try BetaUpdateRepository(origin: installOrigin, bundleID: bundleIdentifier)`. Handle configuration errors at the app's integration boundary. Keep the shared session alive for the process lifetime. The modifier owns foreground observation and cancels that observation when the window becomes inactive. For a manually launched task, retain and cancel its handle when its initiating view disappears, as with other asynchronous UI actions.
+Initialize the repository with `try BetaUpdateRepository(origin: installOrigin, bundleID: bundleIdentifier)`. Handle configuration errors at the app's integration boundary. Keep the shared session alive for the process lifetime. The modifier owns foreground observation and cancels that observation when the window becomes inactive. The manual button stays disabled while its task is active. Disappearance cancels the task and retains its handle until completion. If the view returns quickly, the button becomes available when that task finishes.
 
 Automatic checks cache validated metadata for an hour and coalesce concurrent requests. While active, a window checks again hourly. The ephemeral HTTP client sends no account credential or cookie, requests only the canonical HTTPS `release.json`, refuses redirects, has a ten-second timeout and stops after 16 KiB. It validates bundle identity, numeric build, minimum OS and a same-origin `manifest-<16 hex>.plist` filename. A Mac-only release is never offered to iOS. Display version is optional.
 
@@ -43,4 +48,4 @@ Run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --packa
 
 ## Toolchain and notices
 
-`Package.swift` requires Swift tools 6.0 and declares the package platform minima. There is no external package dependency. Preserve the adopting app's SDK and existing dependency workflow. Retain the kit MIT notice with copied code and in the final app resources, following [setup](../SETUP.md#carry-licenses-into-the-distributed-product). See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+`Package.swift` requires Swift tools 6.0 and declares the package platform minima. There is no external package dependency. Preserve the adopting app's SDK and existing dependency workflow. Retain the kit MIT notice with copied code and in the final app resources, following [setup](../SETUP.md#carry-licenses-into-the-distributed-product). See [dependency maintenance](../tools/DEPENDENCIES.md) and [third-party notices](../README.md#license-and-dependencies).
