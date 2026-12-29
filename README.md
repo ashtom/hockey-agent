@@ -22,6 +22,8 @@ Open the same app repository and ask your agent to “Ship the next beta with Ho
 
 ## What HockeyAgent Sets Up
 
+Testers see your app’s name and icon above the latest beta, with an install button for each platform you ship. The page adapts to phones and desktops, follows the device’s light or dark appearance, and lists earlier releases with their notes. You can also use the page with just your app’s name.
+
 - **iPhone and iPad.** Testers open the install page in Safari on a registered device. The app offers updates when testers open it, and they can also check for updates themselves.
 - **Mac and Mac Catalyst.** Testers download a notarized ZIP. On first launch, the app helps them move it into Applications. Sparkle delivers signed updates. If any window has unsaved work, the app holds off on restarting.
 - **Releases.** Each release uses one build number across its platforms. You can package a build before publishing it and resume an interrupted notarization. The install page shows release notes, past releases, and download request counts.
