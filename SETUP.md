@@ -110,7 +110,9 @@ Add applicable license texts to shipping targets before signing. Run the app’s
 
 ## 6. Reserve, Package, and Publish
 
-In the `publication` object of `beta.local.json`, set `origin`, `project`, and `scope`. Set `notes` to a release notes file or use `source_tree` for Git-derived notes. Review the notes against the changes since the last published build. To import older releases, set `history`. [Publication configuration and recovery](tools/PACKAGING.md#complete-release-command) Reuse the app’s artwork for `icon`, `maskable_icon`, and `pinned_tab_icon` where available. For Mac, set the same `install_origin` and configure the target’s `sparkle` signer. Check requirements for the app’s extensions, signing profiles, and CloudKit containers.
+In the `publication` object of `beta.local.json`, set `origin`, `project`, and `scope`. Set `notes` to a release notes file or use `source_tree` for Git-derived notes. Review the notes against the changes since the last published build. To import older releases, set `history`. [Publication configuration and recovery](tools/PACKAGING.md#complete-release-command) For Mac, set the same `install_origin` and configure the target’s `sparkle` signer. Check requirements for the app’s extensions, signing profiles, and CloudKit containers.
+
+Use the bundled install page. It takes the app name from the signed build. If the project has suitable artwork, set `publication.icon` to the app’s PNG for the header and browser icons. Use `maskable_icon` and `pinned_tab_icon` when the app provides those variants. Preview the prepared page at phone and desktop widths in light and dark mode. Check the header, install buttons for the selected platforms, and release notes.
 
 ```sh
 cd "$APP"
