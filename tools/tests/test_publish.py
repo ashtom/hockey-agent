@@ -1,4 +1,5 @@
 import hashlib
+from html.parser import HTMLParser
 import importlib.util
 import json
 import pathlib
@@ -6,6 +7,24 @@ import tempfile
 import unittest
 spec=importlib.util.spec_from_file_location('publish',pathlib.Path(__file__).parents[1]/'publish.py')
 publish=importlib.util.module_from_spec(spec);spec.loader.exec_module(publish)
+
+class PageElements(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.tags = []
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+    def stylesheet(self):
+        return next(attrs['href'] for tag, attrs in self.tags
+                    if tag == 'link' and attrs.get('rel') == 'stylesheet')
+
+    def main_action(self):
+        return next(attrs for tag, attrs in self.tags
+                    if tag == 'a' and 'button-primary' in attrs.get('class', '').split())
+
 
 class PublishTests(unittest.TestCase):
     def test_platform_combinations_preserve_receipts_and_no_private_files(self):
@@ -32,6 +51,18 @@ class PublishTests(unittest.TestCase):
                 self.assertIn('id="release-data"',page)
                 self.assertIn('data-current-download-count',page)
                 self.assertIn('src="/installer.js"',page)
+                elements = PageElements(page)
+                stylesheet = elements.stylesheet()
+                bootstrap_page = (publish.KIT / 'site/lib/installer.html').read_text()
+                self.assertEqual(stylesheet, PageElements(bootstrap_page).stylesheet())
+                self.assertEqual(stylesheet, '/installer.css')
+                self.assertEqual((root / 'site/public/installer.css').read_bytes(),
+                                 (publish.KIT / 'site/public/installer.css').read_bytes())
+                primary = elements.main_action()
+                if 'ios' in platforms:
+                    self.assertTrue(primary['href'].startswith('itms-services://'))
+                else:
+                    self.assertEqual(primary['href'], '/api/download?build=81&platform=mac')
                 self.assertIn('Version 1.0',page)
                 self.assertIn('Build 81',page)
                 self.assertEqual('move the app to' in page, any(p in ('macos','catalyst') for p in platforms))
@@ -42,7 +73,7 @@ class PublishTests(unittest.TestCase):
         page=publish.render_page(result,record,'https://beta.example')
         self.assertIn('Original &lt;notes&gt;',page)
         self.assertIn('2026-01-01T10:00:00+00:00',page)
-        self.assertIn('class="install"',page)
+        self.assertIn('install', PageElements(page).main_action()['class'].split())
         self.assertIn('123 bytes',page)
 
     def test_changed_artifact_is_rejected(self):

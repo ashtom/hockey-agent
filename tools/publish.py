@@ -154,7 +154,7 @@ def prepare(result, origin, output, notes):
     if not build.isdigit() or not 1 <= int(build) <= 9999 or len(source) not in (40, 64) or any(c not in "0123456789abcdef" for c in source):
         raise ValueError('Invalid source/build')
     output.mkdir(parents=True, exist_ok=False)
-    files = ['package.json','vercel.json','public/installer.js',
+    files = ['package.json','vercel.json','public/installer.js','public/installer.css',
              'lib/current-release.json','lib/published-builds.json','lib/installer.html']
     files += ['api/'+name for name in ['bootstrap.js','symbol-status.js','build-number.js','diagnostics.js','download.js','installer.js','releases.js','reports.js','symbols.js']]
     files += ['lib/'+name for name in ['build-counter.js','current-release.js','release-history.js','symbolicate.js']]
@@ -212,34 +212,85 @@ def prepare(result, origin, output, notes):
     return metadata
 
 
-def render_page(result, metadata, origin, history=()):
-    primary = next((t for t in result['targets'] if t['platform']=='ios'), result['targets'][0])
+def render_page(result, metadata, origin, history=(), *, icon_links=''):
+    targets = result['targets']
+    ios = next((t for t in targets if t['platform'] == 'ios'), None)
+    mac = next((t for t in targets if t['platform'] != 'ios'), None)
+    primary = ios or mac
     name = html.escape(primary.get('display_name') or primary['bundle_identifier'])
     build = metadata['build_number']
-    icon = result.get('installer_icon_links','')
     links = []
     def size(value):
         return f'{value/1000000:.1f} MB' if value>=1000000 else f'{value:,} bytes'
-    for target in result['targets']:
-        if target['platform']=='ios':
-            url='itms-services://?action=download-manifest&url='+urllib.parse.quote(origin+'/'+metadata['manifest'],safe='')
-            label='Install on iPhone or iPad'
-            css='install'
-        else:
-            url='/api/download?build='+build+'&platform=mac'
-            label='Download for Mac'
-            css='download'
-        links.append('<div><a class="'+css+'" href="'+html.escape(url,quote=True)+'">'+label+'</a><p class="muted">Version '+html.escape(target['version'])+' · Build '+build+' · '+size(target['size_bytes'])+'</p></div>')
-        if target['platform'] == 'ios':
-            links.append('<a href="/api/download?build='+build+'">Download IPA</a>')
-    mac_instructions = '<p>For a first Mac installation, open the downloaded ZIP, move the app to <strong>Applications</strong>, then open it from Applications.</p>' if any(t['platform'] in ('macos','catalyst') for t in result['targets']) else ''
-    records=[metadata]+[r for r in history if r['build_number']!=build]
-    bootstrap=json.dumps({'releases':records}).replace('<','\\u003c')
-    notes='<ul>'+''.join('<li>'+html.escape(note)+'</li>' for note in metadata['notes'])+'</ul>'
-    older=''.join('<article><h3>Version '+html.escape(r['version'])+' · Build '+html.escape(r['build_number'])+'</h3><time datetime="'+html.escape(r['published_at'],quote=True)+'">'+html.escape(r['published_at'])+'</time><ul>'+''.join('<li>'+html.escape(n)+'</li>' for n in r['notes'])+'</ul></article>' for r in records[1:])
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{name} beta downloads</title>{icon}
-<style>body{{margin:0;background:#f5f5f5;color:#202020;font:16px/1.5 system-ui,sans-serif}}main{{max-width:760px;margin:6vh auto;padding:24px}}section{{padding:24px;background:white;border-radius:12px;margin:24px 0}}h1{{font-size:clamp(28px,5vw,40px);line-height:1.15}}h2{{font-size:22px}}.actions{{display:flex;flex-wrap:wrap;gap:20px}}a.install,a.download{{display:inline-block;padding:12px 18px;background:#202020;color:white;border-radius:6px;text-decoration:none}}a:focus-visible{{outline:3px solid #2966cc;outline-offset:3px}}.muted,small{{color:#595959}}article{{border-top:1px solid #ddd;padding:12px 0}}dd{{margin:0}}@media(prefers-color-scheme:dark){{body{{background:#171717;color:#eee}}section{{background:#252525}}.muted,small{{color:#bbb}}a.install,a.download{{background:#eee;color:#171717}}}}</style>
-<script type="module" src="/installer.js"></script></head><body data-current-build="{build}"><main><h1>{name}</h1><p>Beta downloads</p><section><h2>Version {html.escape(metadata['version'])} · Build {build}</h2><p>Published <time datetime="{html.escape(metadata['published_at'],quote=True)}">{html.escape(metadata['published_at'])}</time></p><div class="actions">{''.join(links)}</div>{mac_instructions}<h2>Release notes</h2><div data-current-notes>{notes}</div><dl><dt>Recorded download requests</dt><dd data-current-download-count data-count-state="pending">Unavailable</dd></dl><small data-current-tracking>Checking download count…</small></section><section><h2>Release history</h2><div id="release-history">{older or '<p>No earlier releases.</p>'}</div></section><script type="application/json" id="release-data">{bootstrap}</script></main></body></html>'''
+    if ios:
+        manifest_url = urllib.parse.quote(origin + '/' + metadata['manifest'], safe='')
+        links.append(f'<a class="button button-primary install" '
+                     f'href="itms-services://?action=download-manifest&amp;url={manifest_url}">'
+                     'Install on iPhone or iPad</a>')
+    if mac:
+        css = 'button download' if ios else 'button button-primary download'
+        links.append(f'<a class="{css}" href="/api/download?build={build}&amp;platform=mac">Download for Mac</a>')
+    ipa_link = f'<p><a class="download" href="/api/download?build={build}">Download the iOS IPA</a></p>' if ios else ''
+    mac_instructions = ''
+    if mac:
+        architectures = ' or '.join({'arm64': 'Apple silicon', 'x86_64': 'Intel'}.get(arch, html.escape(arch)) for arch in mac.get('architectures', []))
+        requirements = 'Requires macOS ' + html.escape(mac['minimum_os_version']) + ' or later' if mac.get('minimum_os_version') else ''
+        if architectures:
+            requirements += ' on ' + architectures
+        mac_instructions = f'<p><strong>Mac.</strong> {requirements}. Open the ZIP, move the app to Applications, then open it from there.</p>'
+    records = [metadata] + [r for r in history if r['build_number'] != build]
+    bootstrap = json.dumps({'releases': records}).replace('<', '\\u003c')
+    def notes_html(record, css):
+        items = ''.join('<li>' + html.escape(note) + '</li>' for note in record['notes'])
+        return f'<ul class="{css}">{items}</ul>' if items else '<p class="empty-notes">No release notes.</p>'
+    notes = notes_html(metadata, 'current-notes')
+    older_items = []
+    for record in records[1:]:
+        version = html.escape(record['version'])
+        number = html.escape(record['build_number'])
+        date = html.escape(record['published_at'], quote=True)
+        count = record.get('download_count')
+        count_label = str(count) if type(count) is int and count >= 0 else 'Unavailable'
+        file_size = size(record['size_bytes']) if record.get('size_bytes') is not None else 'File size unavailable'
+        older_items.append(f'<article class="history-item"><h3>Version {version} <span class="build-label">· Build {number}</span></h3><p class="history-meta"><time datetime="{date}">{date}</time><span>{file_size}</span><span>Downloads: {count_label}</span></p>{notes_html(record, "history-notes")}</article>')
+    older = ''.join(older_items)
+    sizes = []
+    show_versions = ios and mac and ios['version'] != mac['version']
+    for label, target in (('iOS', ios), ('Mac', mac)):
+        if target:
+            version = f" · Version {html.escape(target['version'])}" if show_versions else ''
+            sizes.append(f"<dd>{label} · {size(target['size_bytes'])}{version}</dd>")
+    ios_instructions = ''
+    if ios and ios.get('minimum_os_version'):
+        minimum = html.escape(ios['minimum_os_version'])
+        ios_instructions = (f'<p><strong>iPhone and iPad.</strong> Requires iOS {minimum} or later '
+                            'and a registered test device. Open this page in Safari, tap Install on '
+                            'iPhone or iPad, then confirm.</p>')
+    touch_icon = re.search(r'<link[^>]+rel="apple-touch-icon"[^>]+href="([^"]+)"', icon_links)
+    wordmark_icon = '<img src="' + touch_icon.group(1) + '" alt="">' if touch_icon else ''
+    published = html.escape(metadata['published_at'], quote=True)
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>{name} beta downloads</title>{icon_links}
+<link rel="stylesheet" href="/installer.css"><script type="module" src="/installer.js"></script></head>
+<body data-current-build="{build}"><div class="shell">
+<header class="site-header"><div class="wordmark">{wordmark_icon}{name}</div><span>Downloads</span></header>
+<main><div class="intro"><h1>Download {name}</h1><p>The latest build, release notes, and version history.</p></div>
+<section class="release-card" aria-labelledby="current-release-title">
+<div class="release-heading"><p class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Latest release</p>
+<h2 id="current-release-title">Version {html.escape(metadata['version'])} <span class="build-label">· Build {build}</span></h2></div>
+<dl class="metadata"><div><dt>Published</dt><dd><time datetime="{published}">{published}</time></dd></div>
+<div><dt>File size</dt>{''.join(sizes)}</div>
+<div><dt>Downloads</dt><dd data-current-download-count data-count-state="pending">Unavailable</dd><small data-current-tracking>Checking download count…</small></div></dl>
+<div class="actions">{''.join(links)}</div>
+<div class="release-notes"><h3>What’s new</h3><div data-current-notes>{notes}</div></div></section>
+<details class="installation"><summary>Installation help and requirements</summary>
+{ios_instructions}
+{ipa_link}{mac_instructions}</details>
+<section class="history-section" aria-labelledby="history-title"><div class="section-heading"><h2 id="history-title">Version history</h2></div>
+<p id="timezone-note">Times shown in UTC.</p><div id="release-history">{older or '<p class="history-empty">No earlier releases.</p>'}</div></section></main>
+<footer><p>{name}</p><p>Download counts record requests, not completed installations.</p></footer>
+<script type="application/json" id="release-data">{bootstrap}</script></div></body></html>'''
 
 
 def verify_update_continuity(previous, result):
@@ -305,9 +356,10 @@ def main():
     metadata=prepare(result,origin,args.output,notes)
     if args.maskable_icon or args.pinned_tab_icon:
         if not args.icon: parser.error('Additional browser artwork requires --icon')
+    icon_links = ''
     if args.icon:
-        result['installer_icon_links']=prepare_icons(args.icon,args.output,maskable=args.maskable_icon,pinned=args.pinned_tab_icon)
-        (args.output/'lib/installer.html').write_text(render_page(result,metadata,origin))
+        icon_links = prepare_icons(args.icon,args.output,maskable=args.maskable_icon,pinned=args.pinned_tab_icon)
+        (args.output/'lib/installer.html').write_text(render_page(result,metadata,origin,icon_links=icon_links))
     environment=dict(os.environ, APP_BUNDLE_IDS=','.join(t['bundle_identifier'] for t in result['targets']))
     subprocess.run(['node','--input-type=module','-e',
         "import {releaseMetadata} from './lib/release-history.js'; import {readFileSync} from 'node:fs'; releaseMetadata(JSON.parse(readFileSync(process.argv[1])));", str((args.output/'lib/current-release.json').resolve())],
@@ -324,7 +376,7 @@ def main():
         history = merge_older(metadata, catalog, imported)
         builds = {record['build_number'] for record in history} | {metadata['build_number']}
         (args.output/'lib/published-builds.json').write_text(json.dumps(sorted(builds)))
-        (args.output/'lib/installer.html').write_text(render_page(result, metadata, origin, history))
+        (args.output/'lib/installer.html').write_text(render_page(result, metadata, origin, history, icon_links=icon_links))
     if args.deploy:
         write_appcast(metadata,origin,args.output)
         # Only publisher credentials are read from the environment, never packaged.
