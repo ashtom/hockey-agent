@@ -1,10 +1,10 @@
 # Install and Update a Mac Beta
 
-A tester downloads the first signed ZIP from the install site. The app offers to move itself to Applications on its first eligible launch. Sparkle handles subsequent downloads and asks before restarting. For an older build without Sparkle, the tester installs the first updater-enabled release from the site once.
+A tester downloads the first signed ZIP from the install site. Confirmed unsandboxed products can offer to move themselves to Applications. Other products use a manual Finder move. Sparkle handles subsequent downloads and asks before restarting. For an older build without Sparkle, the tester installs the first updater-enabled release from the site once.
 
 ## 1. Set Up First Launch
 
-Integrate the [Applications installer](../mac-install/README.md) for your app architecture. Run it at first activation, before creating editable documents. Provide a real app-level check for work that a relaunch could interrupt. Keep the installer and updater alive for the process. In a sandboxed distribution, use the installer's Finder guidance when moving the bundle needs the user's access.
+For a sandboxed Mac app, the tester moves the extracted app into Applications in Finder. Start the updater when the first scene becomes active. Only integrate the [Applications installer](../mac-install/README.md) when discovery or the signed build confirms the app is unsandboxed. In that case, run the move check before creating editable documents and keep the installer alive for the process.
 
 ## 2. Add the Updater to the Mac Product
 
@@ -103,11 +103,11 @@ let updates = HockeyMacUpdates(
 #endif
 ```
 
-Guard updater declarations and calls in shared targets with the same platform condition. After the first active scene's installation check, call `updates.start()`. Connect a **Check for Updates…** menu item or Settings action to `updates.checkForUpdates()` for both AppKit and Catalyst. A false result should show a check-failed message and a link to the install site. Sparkle controls scheduled checks, release notes, download progress, installation consent, and relaunch. The native host waits for modal teardown, rechecks the host's blocker, and explains any refused restart. Keep the updater out of App Store builds.
+Guard updater declarations and calls in shared targets with the same platform condition. Call `updates.start()` after the first active scene’s installation check when that integration is eligible, or directly on first activation when using manual installation. Connect a **Check for Updates…** menu item or Settings action to `updates.checkForUpdates()` for both AppKit and Catalyst. A false result should show a check-failed message and a link to the install site. Sparkle controls scheduled checks, release notes, download progress, installation consent, and relaunch. The native host waits for modal teardown, rechecks the host's blocker, and explains any refused restart. Keep the updater out of App Store builds.
 
 ## 5. Verify an Upgrade
 
-Build and publish successive test builds N and N+1 with the same app identity, updater key, and stable feed. On a dedicated test Mac, install N from its downloaded ZIP, exercise Move & Reopen, decline, and suppression on fresh installs, and verify the actual bundle location. Open an unsaved editor in N, check for updates, and try to install N+1. Verify work is saved or the app explains the refusal. With that work resolved, retry and confirm the relaunched process reports build N+1 at the installed path with the document intact. Exercise a scheduled check and a manual check. Repeat on each distributed architecture and app variant; record the exact builds and outcome.
+Build and publish successive test builds N and N+1 with the same app identity, updater key, and stable feed. On a dedicated test Mac, install N from its downloaded ZIP, then verify the app launches from Applications. If the product includes LetsMove, also exercise Move & Reopen, decline, and suppression on fresh installs. Open an unsaved editor in N, check for updates, and try to install N+1. Verify work is saved or the app explains the refusal. With that work resolved, retry and confirm the relaunched process reports build N+1 at the installed path with the document intact. Exercise a scheduled check and a manual check. Repeat on each distributed architecture and app variant; record the exact builds and outcome.
 
 For an automated local smoke check, compile both Swift files in `Host/` and `Tests/Probe.swift` together with `xcrun --sdk macosx swiftc`. Run the resulting executable with the absolute path of the embedded `HockeyUpdater.bundle` in a disposable build. It loads the real plug-in, checks its Objective-C selectors, and exercises the app's restart callback contract without installing an update.
 

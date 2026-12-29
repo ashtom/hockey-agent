@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import plistlib
 from pathlib import Path
 import subprocess
 import tempfile
@@ -211,6 +212,84 @@ class DiscoveryTests(unittest.TestCase):
             discover.main()
         self.assertEqual(json.loads(output.getvalue()),expected)
         detect.assert_called_once()
+
+    def sandbox_candidate(self, platform='macos', **values):
+        item = settings(platform)
+        item['buildSettings'].update(values)
+        report = self.run_detection({platform}, {platform: [item]})
+        return self.platform(report, platform)['candidates'][0]
+
+    def test_sandbox_effective_flags_and_missing_evidence(self):
+        for values, expected in [({}, 'unknown'),
+                                 ({'ENABLE_APP_SANDBOX': 'YES'}, 'enabled'),
+                                 ({'ENABLE_APP_SANDBOX': 'NO', 'CODE_SIGN_ENTITLEMENTS': ''}, 'disabled'),
+                                 ({'ENABLE_APP_SANDBOX': 'NO'}, 'disabled'),
+                                 ({'ENABLE_APP_SANDBOX': 'NO', 'OTHER_CODE_SIGN_FLAGS': '--entitlements custom.xcent'}, 'unknown')]:
+            with self.subTest(values=values):
+                self.assertEqual(self.sandbox_candidate(**values)['app_sandbox'], expected)
+
+    def test_sandbox_entitlement_booleans_strings_and_conflicting_flags(self):
+        entitlement = self.root / 'App.entitlements'
+        for value in (True, 'YES', 'true', False, 'NO', 'false'):
+            entitlement.write_bytes(plistlib.dumps({'com.apple.security.app-sandbox': value}))
+            for flag in ('YES', 'NO'):
+                with self.subTest(value=value, flag=flag):
+                    actual = self.sandbox_candidate(ENABLE_APP_SANDBOX=flag,
+                        CODE_SIGN_ENTITLEMENTS=str(entitlement))['app_sandbox']
+                    self.assertEqual(actual, 'enabled' if flag == 'YES' or value in (True, 'YES', 'true') else 'disabled')
+
+    def test_sandbox_invalid_or_unreadable_entitlements_remain_unknown(self):
+        entitlement = self.root / 'App.entitlements'
+        for payload in (b'not a plist', plistlib.dumps(['not a dictionary']),
+                        plistlib.dumps({'com.apple.security.app-sandbox': 1}),
+                        plistlib.dumps({'com.apple.security.app-sandbox': '$(UNDEFINED)'})):
+            entitlement.write_bytes(payload)
+            with self.subTest(payload=payload):
+                self.assertEqual(self.sandbox_candidate(ENABLE_APP_SANDBOX='NO',
+                    CODE_SIGN_ENTITLEMENTS=str(entitlement))['app_sandbox'], 'unknown')
+        for path in (str(self.root / 'missing.entitlements'), '$(MISSING)/App.entitlements'):
+            self.assertEqual(self.sandbox_candidate(ENABLE_APP_SANDBOX='NO',
+                CODE_SIGN_ENTITLEMENTS=path)['app_sandbox'], 'unknown')
+
+    def test_sandbox_uses_effective_project_root_not_workspace_root(self):
+        project_root = self.root / 'Sources'; project_root.mkdir()
+        (project_root / 'App.entitlements').write_bytes(plistlib.dumps({'com.apple.security.app-sandbox': True}))
+        workspace = self.root / 'App.xcworkspace'; workspace.mkdir()
+        (workspace / 'contents.xcworkspacedata').write_text('<Workspace><FileRef location="group:App.xcodeproj"/></Workspace>')
+        item = settings('macos')
+        item['buildSettings'].update(SRCROOT=str(project_root), CODE_SIGN_ENTITLEMENTS='$(SRCROOT)/App.entitlements', ENABLE_APP_SANDBOX='NO')
+        with patch.object(discover, 'read_destinations', return_value={'macos'}), patch.object(discover, 'inspect_archive', return_value=[item]), patch.object(discover, 'read_xcode', return_value={'workspace': {'schemes': ['App']}}):
+            report = discover.discover_platforms(workspace)
+        self.assertEqual(self.platform(report, 'macos')['candidates'][0]['app_sandbox'], 'enabled')
+
+    def test_sandbox_does_not_leak_between_shipping_products_or_dependencies(self):
+        ios = settings('ios')
+        mac = settings('macos'); mac['buildSettings'].update(ENABLE_APP_SANDBOX='NO', CODE_SIGN_ENTITLEMENTS='')
+        helper = settings('macos', target='Helper', helper=True)
+        helper['buildSettings']['ENABLE_APP_SANDBOX'] = 'YES'
+        extension = settings('macos', target='Widget'); extension['buildSettings'].update(PRODUCT_TYPE='com.apple.product-type.app-extension', ENABLE_APP_SANDBOX='YES')
+        report = self.run_detection({'ios', 'macos'}, {'ios': [ios], 'macos': [mac, helper, extension]})
+        self.assertNotIn('app_sandbox', self.platform(report, 'ios')['candidates'][0])
+        self.assertEqual([x['app_sandbox'] for x in self.platform(report, 'macos')['candidates']], ['disabled'])
+        self.assertEqual(self.sandbox_candidate('catalyst')['app_sandbox'], 'unknown')
+        self.assertEqual(self.sandbox_candidate('catalyst', ENABLE_APP_SANDBOX='YES')['app_sandbox'], 'enabled')
+
+    def test_xcode_settings_error_with_zero_exit_is_inconclusive(self):
+        completed = subprocess.CompletedProcess([], 0, stdout=json.dumps([
+            {'target': 'Writer', 'buildSettings': {}, 'error': 'Could not read the build settings cache'}
+        ]))
+        with patch.object(discover.subprocess, 'run', return_value=completed):
+            with self.assertRaisesRegex(ValueError, 'could not read target build settings'):
+                discover.read_xcode(['-showBuildSettings'])
+
+    def test_explicit_inspection_cli_reports_shipping_app_sandbox(self):
+        app = settings('macos'); app['buildSettings']['ENABLE_APP_SANDBOX'] = 'YES'
+        helper = settings('macos', target='Helper', helper=True)
+        with patch.object(discover, 'read_xcode', return_value=[app, helper]), patch('sys.argv', ['discover.py', str(self.project), '--scheme', 'App', '--platform', 'macos']), contextlib.redirect_stdout(io.StringIO()) as output:
+            discover.main()
+        targets = json.loads(output.getvalue())['targets']
+        self.assertEqual(targets[0]['app_sandbox'], 'enabled')
+        self.assertNotIn('app_sandbox', targets[1])
 
     def test_container_scan_ignores_nested_build_caches_and_symlinks(self):
         (self.root/'build').mkdir();(self.root/'build/Hidden.xcodeproj').mkdir()
