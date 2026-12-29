@@ -1,6 +1,6 @@
 # HockeyAgent
 
-Use HockeyAgent to send beta builds of your iPhone, iPad, or Mac app to testers and find out where the app crashes. Your coding agent sets up an install page in your Vercel account and adds update checks and opt-in crash reporting to your app.
+Use HockeyAgent to send beta builds of your iPhone, iPad, or Mac app to testers and find out where the app crashes. Your coding agent sets up an install page in your Vercel account and adds update checks and opt-in crash reporting to your app. HockeyAgent uses three open-source libraries: [Sparkle](https://github.com/sparkle-project/Sparkle) delivers Mac updates, the [Vercel Blob SDK](https://github.com/vercel/storage) stores diagnostic reports, and [LetsMove](https://github.com/pointum/LetsMove) helps testers move unsandboxed Mac apps to Applications on first launch.
 
 ## Quick Start
 
