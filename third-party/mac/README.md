@@ -9,7 +9,7 @@ These notices came from the releases listed below. The [source record](provenanc
 | sais-lite | Sparkle's bundled delta implementation | Full Yuta Mori permission/disclaimer inside `Sparkle/LICENSE.txt` |
 | Orson Peters Ed25519 | Sparkle's bundled signature implementation and release signing tools | Complete notice inside `Sparkle/LICENSE.txt` |
 | SUSignatureVerifier | Sparkle's signature verifier | Full Mark Hamlin BSD-style notice inside `Sparkle/LICENSE.txt` |
-| LetsMove 2.2.0 revision | `mac-install/Package.swift`, linked to the native AppKit installation host bundle | Original credit and public-domain dedication in `LetsMove/SOURCE-NOTICE.txt` |
+| LetsMove 2.2.0 revision | `mac-install/Package.swift`, linked only for confirmed unsandboxed products | Original credit and public-domain dedication in `LetsMove/SOURCE-NOTICE.txt` |
 
 Sparkle's complete license requires preservation of its copyright and permission notice. Its external bsdiff and verifier notices expressly cover binary redistribution through accompanying documentation/materials. Copy the complete `Sparkle/LICENSE.txt` into the adopting application's third-party notices resources before code signing and make it available from the app's acknowledgments or accompanying distribution documentation. This full file already includes the nested notices listed above. Preserve it when distributing the official release signing tools too. Its upstream source link and digest are recorded in the source record.
 
@@ -20,3 +20,5 @@ The [inspected LetsMove README](https://github.com/pointum/LetsMove/blob/e00866b
 Apple AppKit, Foundation, Security, Darwin, DiskArbitration, and IOKit are system SDK/framework dependencies. They were not copied as third-party runtime libraries by this kit. This inventory covers the named Mac component snapshots; review additional dependencies when an adopting app adds them or changes upstream versions.
 
 The revisions and release versions in the source record identify the exact notice texts inspected. Package declarations use compatible version requirements and the kit carries no package locks. Refresh these notice snapshots when upstream notices change.
+
+Carry LetsMove credits when that component is distributed. Sandboxed and unresolved products use manual Finder installation and omit LetsMove; Sparkle notices still apply when the updater is embedded.

@@ -10,7 +10,7 @@ set up beta distribution and crash collection, and ship the first beta on Vercel
 
 ## Golden Path
 
-Work from the developer’s app checkout. On first setup, detect the platforms, confirm the selection, then configure signing, distribution, and diagnostics for those products. On subsequent releases, reuse the saved configuration and start at step 6.
+Work from the developer’s app checkout. On first setup, detect the platforms, confirm the selection, then configure signing, distribution, and diagnostics for those products. On subsequent releases, reuse the saved configuration and start at step 6. If a Mac target already uses LetsMove and its sandbox status has never been checked or has changed, repeat the Mac discovery and integration steps before packaging.
 
 Ask **one question at a time**. Check the project and previous release records first. When a decision or login is needed, explain what you found, recommend an action, and wait for the answer. Reuse approval the developer has already given.
 
@@ -102,7 +102,8 @@ Verify that the installer is empty and the counter matches the seed. If the temp
 
 Integrate only the confirmed targets in `beta.local.json`, obtaining developer confirmation and updating the configuration before expanding that selection.
 
-- **Mac and Catalyst.** Reuse compatible Sparkle and move-to-Applications integrations and the existing update signing key. For a new integration, wire the first-launch move offer, native updater plug-in, scheduled and manual checks, signed feed, and restart protection for unsaved work. Use the stable install origin and identify the installed build existing testers will upgrade from. [Mac setup, including Catalyst and sandbox handling](mac-updates/README.md)
+- **First Mac install.** Read `app_sandbox` for the selected app target. Only `disabled` qualifies for LetsMove. For `enabled`, use the notarized ZIP and Finder. For `unknown` or a missing result, use the same manual install unless you can confirm the signed app is unsandboxed. Check existing integrations for installer code to remove. [Mac installer guide](mac-install/README.md#check-the-distribution-product-first)
+- **Mac updates.** Integrate Sparkle for sandboxed and unsandboxed releases. Reuse compatible updater code and the existing update signing key. Wire the native updater plug-in, scheduled and manual checks, signed feed, and restart protection for unsaved work. Use the stable install origin and identify the installed build existing testers will upgrade from. [Mac updater guide](mac-updates/README.md)
 - **iOS and iPadOS.** Wire foreground update offers and a manual **Check for Updates** action to the same origin. Check current build, newer build, unsupported OS, and failed network paths. [iOS update integration](ios-updates/README.md)
 - **Diagnostics on each selected platform.** Link the local `BetaDiagnostics` package from `native/` and retain its collector in the app lifecycle. Use a package path that resolves in CI. Configure `$ORIGIN/api/diagnostics`, the running bundle ID, and a private Application Support directory. Explain collection and retention to testers, restore their sharing preference at launch, flush when active, and purge the queue on opt-out. Wire local report browsing and export. Keeping original MetricKit reports requires separate local consent and purge controls. Upload only minimized reports. Check the network-client entitlement on sandboxed Macs. [Native integration and consent handling](native/README.md)
 
@@ -157,7 +158,7 @@ After a failed publication, read the live `/release.json`. Keep a newer live bui
 
 1. Compare the build, commit, version, and artifact hashes in `$ORIGIN/release.json` with the packaging receipt. Open the public installer and check the selected platform links and release notes.
 2. **iOS:** On a registered device, install through Safari and read the running build number. Check foreground and manual update offers, the OS install prompt, and website fallback.
-3. **Mac:** On a separate test Mac with Gatekeeper enabled, open the public installer in a browser, download its current Mac ZIP, extract it, then launch from Finder and exercise the Applications offer. Upgrade from N to N+1 with Sparkle. Check scheduled and manual updates, restart refusal while work is unsaved, and saved edits after relaunch.
+3. **Mac:** On a separate test Mac with Gatekeeper enabled, open the public installer in a browser, download its current Mac ZIP, and extract the app. For manual installation, drag the app to Applications and open it there. Exercise the first-launch move offer only for products that include LetsMove. Upgrade from N to N+1 with Sparkle. Check scheduled and manual updates, restart refusal while work is unsaved, and saved edits after relaunch.
 4. With a disposable opted-in beta, verify delivery of an OS-generated diagnostic and resolve a known app frame using the build’s symbols. Check opt-out too. Record fixture results separately from actual OS delivery, which can be delayed.
 5. Read private reports from the release machine with `OTA_BUILD_TOKEN` in its environment. Set `BUILD` to the published build number and use a unique report prefix from the listing.
 

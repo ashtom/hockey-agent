@@ -3,11 +3,13 @@
 import argparse
 import json
 import os
+import plistlib
 import re
 from pathlib import Path
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from xml.parsers.expat import ExpatError
 
 DESTINATIONS = {
     "ios": "generic/platform=iOS",
@@ -48,7 +50,11 @@ def read_xcode(args):
     # Leave Xcode diagnostics on stderr for the developer to inspect locally.
     result = subprocess.run(["xcodebuild", *args, "-json"], stdout=subprocess.PIPE,
                             text=True, check=True)
-    return json.loads(result.stdout)
+    report = json.loads(result.stdout)
+    # Xcode can exit successfully with a per-target error and empty settings.
+    if isinstance(report, list) and any(item.get('error') for item in report):
+        raise ValueError('Xcode could not read target build settings')
+    return report
 
 
 def inspect_project(path, scheme, platform, configuration):
@@ -59,13 +65,26 @@ def inspect_project(path, scheme, platform, configuration):
         listing = read_xcode([*base, "-list"])
         info = listing["project" if path.suffix == ".xcodeproj" else "workspace"]
         return {key: info[key] for key in ("name", "schemes", "targets", "configurations") if key in info}
-    command = [*base, "-scheme", scheme, "-configuration", configuration, "-destination",
-               DESTINATIONS[platform], "-showBuildSettings"]
+    mac_product = platform in ('macos', 'catalyst')
+    if mac_product:
+        if configuration is None:
+            shared = archive_scheme(path, scheme)
+            configuration = shared['configuration'] if shared else 'Release'
+        items = inspect_archive(path, scheme, platform, configuration)
+    else:
+        configuration = configuration or 'Release'
+        items = read_xcode([*base, '-scheme', scheme, '-configuration', configuration,
+                            '-destination', DESTINATIONS[platform], '-showBuildSettings'])
     targets = []
-    for item in read_xcode(command):
+    for item in items:
         settings = item["buildSettings"]
-        targets.append({"target": item.get("target", settings.get("TARGET_NAME")),
-                        **{key: settings[key] for key in KEYS if settings.get(key)}})
+        target = {"target": item.get("target", settings.get("TARGET_NAME")),
+                  **{key: settings[key] for key in KEYS if settings.get(key)}}
+        if mac_product:
+            candidates, _ = shipping_candidates([item], platform)
+            if candidates:
+                target['app_sandbox'] = candidates[0]['app_sandbox']
+        targets.append(target)
     if not targets:
         raise ValueError(f"No settings found for scheme {scheme} on {platform}")
     return {"scheme": scheme, "platform": platform, "configuration": configuration, "targets": targets}
@@ -132,6 +151,63 @@ def inspect_archive(path, scheme, platform, configuration):
                        'archive', '-showBuildSettings'])
 
 
+def expand_setting(value, settings):
+    """Expand ordinary Xcode references; leave unresolved or cyclic inputs unknown."""
+    for _ in range(10):
+        if '$' not in value:
+            return value
+        def replace(match):
+            return settings.get(match[1] or match[2], match[0])
+        expanded = re.sub(r'\$\((\w+)\)|\$\{(\w+)\}', replace, value)
+        if expanded == value:
+            break
+        value = expanded
+    return None
+
+
+def app_sandbox(settings):
+    enabled = settings.get('ENABLE_APP_SANDBOX')
+    if enabled == 'YES':
+        return 'enabled'
+    # A custom signing invocation can supply entitlements outside Xcode's plist.
+    if '--entitlements' in settings.get('OTHER_CODE_SIGN_FLAGS', ''):
+        return 'unknown'
+    negative = 'disabled' if enabled == 'NO' else 'unknown'
+    path_text = expand_setting(settings.get('CODE_SIGN_ENTITLEMENTS', ''), settings)
+    if path_text is None:
+        return 'unknown'
+    path_text = path_text.strip().strip('"')
+    if not path_text:
+        return negative
+    path = Path(path_text)
+    if not path.is_absolute():
+        root = expand_setting(settings.get('SRCROOT') or settings.get('PROJECT_DIR', ''), settings)
+        if not root or not Path(root).is_absolute():
+            return 'unknown'
+        path = Path(root) / path
+    try:
+        if not path.is_file():
+            return 'unknown'
+        with path.open('rb') as stream:
+            entitlements = plistlib.load(stream)
+        if not isinstance(entitlements, dict):
+            return 'unknown'
+        value = entitlements.get('com.apple.security.app-sandbox', False)
+        if isinstance(value, str):
+            value = expand_setting(value, settings)
+            if value in ('YES', 'true'):
+                return 'enabled'
+            if value not in ('NO', 'false'):
+                return 'unknown'
+        elif value is True:
+            return 'enabled'
+        elif value is not False:
+            return 'unknown'
+        return negative
+    except (OSError, ValueError, plistlib.InvalidFileException, ExpatError):
+        return 'unknown'
+
+
 def shipping_candidates(items, platform):
     candidates = []
     uncertain = False
@@ -170,6 +246,8 @@ def shipping_candidates(items, platform):
                            'bundle_identifier': settings['PRODUCT_BUNDLE_IDENTIFIER'],
                            'product_name': settings.get('PRODUCT_NAME'),
                            'settings': {key: settings[key] for key in KEYS if settings.get(key)}})
+        if platform in ('macos', 'catalyst'):
+            candidates[-1]['app_sandbox'] = app_sandbox(settings)
     return candidates, uncertain
 
 
@@ -299,7 +377,7 @@ def main():
     parser.add_argument("--scheme")
     parser.add_argument("--detect-platforms", action="store_true", help="Inspect eligible destinations and archive products without building")
     parser.add_argument("--platform", choices=DESTINATIONS)
-    parser.add_argument("--configuration", help="Override scheme Archive configuration (legacy inspection defaults to Release)")
+    parser.add_argument("--configuration", help="Override the Archive configuration (iOS scheme inspection defaults to Release)")
     args = parser.parse_args()
     if args.detect_platforms:
         if args.platform:
@@ -309,7 +387,7 @@ def main():
     if bool(args.scheme) != bool(args.platform):
         parser.error("Use --scheme and --platform together")
     if args.path.suffix in CONTAINERS:
-        report = inspect_project(args.path, args.scheme, args.platform, args.configuration or "Release")
+        report = inspect_project(args.path, args.scheme, args.platform, args.configuration)
     else:
         if not args.path.is_dir() or args.scheme:
             parser.error("Choose an Xcode container for scheme inspection, or a directory to list containers")

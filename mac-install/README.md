@@ -1,6 +1,20 @@
 # Move to Applications
 
-`BetaMacInstall` packages the original app's AppKit installation path with LetsMove. SwiftPM uses a compatible 2.x requirement starting at 2.2.0 and can select newer compatible releases. Add this local package to a native macOS target. It requires macOS 13 because the supported upstream API requires macOS 13.
+`BetaMacInstall` packages the original app's AppKit installation path with LetsMove. SwiftPM uses a compatible 2.x requirement starting at 2.2.0 and can select newer compatible releases. It requires macOS 13 because the supported upstream API requires macOS 13.
+
+## Check the Distribution Product First
+
+Read `app_sandbox` for the selected app in the Mac archive configuration. This applies to both native macOS and Mac Catalyst. Choose the first-install path before adding any Swift packages.
+
+| Discovery result | First install |
+| --- | --- |
+| `enabled` | Testers extract the ZIP, drag the app to Applications in Finder, and launch it there. Skip the installer integration below. |
+| `disabled` | Integrate the first-launch move offer for this product. |
+| `unknown` or missing | Use the Finder instructions. You can enable the move offer if the signed distribution app confirms it is unsandboxed. |
+
+For a signed build, use the exported app for the same target, configuration, and signing settings. The packaging receipt’s `signing_evidence` records entitlements by bundle ID and architecture. Use the entries for the **main app**. To inspect the app directly, run `codesign --verify --strict --all-architectures "$APP"`, then `codesign --display --architecture "$ARCH" --entitlements - --xml "$APP"` for each shipping architecture. A true `com.apple.security.app-sandbox` on any slice selects Finder installation even if the build setting says otherwise. Confirm unsandboxed status only when the verified entitlements for every slice omit the key or set it to false. Use Finder if the build is stale or the signature or entitlements cannot be verified.
+
+When updating a project that already uses LetsMove, remove the first-launch call, installer source files, and `BetaMacInstall` or direct LetsMove linkage from targets using Finder installation. Remove the dedicated Catalyst installation host and bridge from those targets, too. If the installer shares an AppKit host with Sparkle, keep the host and its updater code. Delete a project-wide package reference only after checking that no other target uses it. If sandboxed and unsandboxed configurations share one target that always links the same packages, use Finder for both.
 
 ## Native AppKit or SwiftUI Mac
 
@@ -8,7 +22,7 @@ Retain a `MoveToApplications` instance in the app delegate or app-level model. A
 
 LetsMove chooses an existing writable user Applications folder containing apps, otherwise writable `/Applications`. It offers its original Move & Reopen / Don't Move alert and persists its original “Don’t ask again” choice in app defaults. An already-running destination is activated. Otherwise an existing destination is trashed before copying, and the original copy is removed when possible. A translocated or read-only original may remain. Disk-image launches retain the upstream delayed ejection behavior. The library's relaunch helper waits for the old PID to exit, removes quarantine from the copied bundle, and opens it. These behaviors are inherited from the upstream library.
 
-The wrapper mirrors the upstream preferred-folder selection and verifies valid signed source/nested code and the existing destination copy only in that chosen folder. An unavailable writable folder produces manual Finder installation guidance. An existing copy must have the same bundle identifier and signing team. An unrelated or unsigned copy is refused before upstream activation or replacement. These are preflight checks; upstream replacement and relaunch retain their own filesystem semantics and are not an atomic transactional upgrade. Its error alert is retained. It has no authorization/elevation helper and requires a writable destination. For a sandboxed application the wrapper explains a user-driven Finder installation instead. An installer package or another entitled delivery channel is needed when sandbox permissions prevent copying.
+The wrapper mirrors the upstream preferred-folder selection and verifies valid signed source/nested code and the existing destination copy only in that chosen folder. An unavailable writable folder produces manual Finder installation guidance. An existing copy must have the same bundle identifier and signing team. An unrelated or unsigned copy is refused before upstream activation or replacement. These are preflight checks; upstream replacement and relaunch retain their own filesystem semantics and are not an atomic transactional upgrade. Its error alert is retained. It has no authorization/elevation helper and requires a writable destination. If the runtime check encounters a sandbox, it directs the tester to Finder.
 
 ## Catalyst
 
